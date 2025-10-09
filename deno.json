@@ -1,0 +1,60 @@
+{
+  "tasks": {
+    "test": "npm run test",
+    "test:watch": "npm run test:watch",
+    "test:ui": "npm run test:ui",
+    "coverage": "npm run coverage",
+    "lint": "deno lint",
+    "fmt": "deno fmt",
+    "fmt:check": "deno fmt --check"
+  },
+  "imports": {
+    "@denops/std": "jsr:@denops/std@^7.0.0",
+    "fast-fuzzy": "npm:fast-fuzzy@^1.12.0",
+    "ignore": "npm:ignore@^5.3.0",
+    "vitest": "npm:vitest@^1.0.0",
+    "@vitest/ui": "npm:@vitest/ui@^1.0.0"
+  },
+  "compilerOptions": {
+    "lib": ["deno.window", "deno.ns"],
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "strictFunctionTypes": true,
+    "strictBindCallApply": true,
+    "strictPropertyInitialization": true,
+    "noImplicitThis": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "lint": {
+    "rules": {
+      "tags": ["recommended"]
+    },
+    "exclude": [
+      "node_modules",
+      "dist",
+      "build",
+      "specs",
+      "implement-seeker"
+    ]
+  },
+  "fmt": {
+    "useTabs": false,
+    "lineWidth": 100,
+    "indentWidth": 2,
+    "semiColons": true,
+    "singleQuote": false,
+    "proseWrap": "preserve",
+    "exclude": [
+      "node_modules",
+      "dist",
+      "build",
+      "specs",
+      "implement-seeker",
+      "*.md"
+    ]
+  }
+}
