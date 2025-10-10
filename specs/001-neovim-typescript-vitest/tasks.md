@@ -179,19 +179,21 @@ This task list implements a Neovim fuzzy finder plugin with 4 pickers (find_file
 
 ### Validation and Utilities
 
-- [ ] **T018** [P] Implement data validation functions
+- [x] **T018** [P] Implement data validation functions
   - **Path**: `denops/seeker/utils/validators.ts`
   - **Description**: Implement validation for all entities per data-model.md validation rules
   - **Acceptance**: T013 tests pass
   - **Dependencies**: T017
   - **Time**: 1.5 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T019** [P] Implement debouncing utility
+- [x] **T019** [P] Implement debouncing utility
   - **Path**: `denops/seeker/utils/debounce.ts`
   - **Description**: Implement Debouncer class with configurable delay, cancellation
   - **Acceptance**: Debounces function calls, cancellable
   - **Dependencies**: T017
   - **Time**: 30 min
+  - **Status**: ✅ Complete
 
 ### Fuzzy Matching
 
