@@ -169,12 +169,13 @@ This task list implements a Neovim fuzzy finder plugin with 4 pickers (find_file
 
 ### Type Definitions
 
-- [ ] **T017** [P] Create TypeScript type definitions
+- [x] **T017** [P] Create TypeScript type definitions
   - **Path**: `denops/seeker/types/index.ts`
   - **Description**: Define all interfaces from data-model.md: FileItem, SearchResult, Match, PickerInstance, Query, PickerConfig, WindowConfig, enums
   - **Acceptance**: All types defined, exported, compile without errors
   - **Dependencies**: T005-T016 (tests written and failing)
   - **Time**: 1 hour
+  - **Status**: ✅ Complete
 
 ### Validation and Utilities
 
