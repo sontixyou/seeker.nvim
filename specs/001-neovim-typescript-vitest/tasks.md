@@ -63,93 +63,105 @@ This task list implements a Neovim fuzzy finder plugin with 4 pickers (find_file
 
 ### Contract Tests (Picker APIs)
 
-- [ ] **T005** [P] Contract test for findFiles API
+- [x] **T005** [P] Contract test for findFiles API
   - **Path**: `tests/contract/find_files_contract.test.ts`
   - **Description**: Test findFiles dispatcher method: parameter validation, success cases, error handling
   - **Acceptance**: Tests verify: opens window, lists files, respects .gitignore, handles errors
   - **Dependencies**: T003
   - **Time**: 1 hour
+  - **Status**: ✅ Complete
 
-- [ ] **T006** [P] Contract test for gitFiles API
+- [x] **T006** [P] Contract test for gitFiles API
   - **Path**: `tests/contract/git_files_contract.test.ts`
   - **Description**: Test gitFiles dispatcher method: git availability check, file listing, error handling
   - **Acceptance**: Tests verify: git check, tracked files only, error if not in repo
   - **Dependencies**: T003
   - **Time**: 1 hour
+  - **Status**: ✅ Complete
 
-- [ ] **T007** [P] Contract test for grepString API
+- [x] **T007** [P] Contract test for grepString API
   - **Path**: `tests/contract/grep_string_contract.test.ts`
   - **Description**: Test grepString dispatcher method: ripgrep check, word extraction, search execution
   - **Acceptance**: Tests verify: ripgrep availability, cursor word extraction, result format
   - **Dependencies**: T003
   - **Time**: 1 hour
+  - **Status**: ✅ Complete
 
-- [ ] **T008** [P] Contract test for liveGrep API
+- [x] **T008** [P] Contract test for liveGrep API
   - **Path**: `tests/contract/live_grep_contract.test.ts`
   - **Description**: Test liveGrep dispatcher method: ripgrep check, streaming, debouncing
   - **Acceptance**: Tests verify: debounced search, streaming results, query cancellation
   - **Dependencies**: T003
   - **Time**: 1.5 hours
+  - **Status**: ✅ Complete
 
 ### Integration Tests (User Scenarios)
 
-- [ ] **T009** [P] Integration test: Find files with fuzzy matching
+- [x] **T009** [P] Integration test: Find files with fuzzy matching
   - **Path**: `tests/integration/find_files_integration.test.ts`
   - **Description**: End-to-end test of find_files picker: open, type query, fuzzy match, select
   - **Acceptance**: Full workflow tested from invocation to file opening
   - **Dependencies**: T003
   - **Time**: 1 hour
+  - **Status**: ✅ Complete
 
-- [ ] **T010** [P] Integration test: Git files listing
+- [x] **T010** [P] Integration test: Git files listing
   - **Path**: `tests/integration/git_files_integration.test.ts`
   - **Description**: End-to-end test of git_files picker in a git repository
   - **Acceptance**: Only git-tracked files shown, fuzzy matching works
   - **Dependencies**: T003
   - **Time**: 45 min
+  - **Status**: ✅ Complete
 
-- [ ] **T011** [P] Integration test: Grep string under cursor
+- [x] **T011** [P] Integration test: Grep string under cursor
   - **Path**: `tests/integration/grep_string_integration.test.ts`
   - **Description**: End-to-end test of grep_string: extract word, search, display results
   - **Acceptance**: Word extracted correctly, results show file:line, navigation works
   - **Dependencies**: T003
   - **Time**: 1 hour
+  - **Status**: ✅ Complete
 
-- [ ] **T012** [P] Integration test: Live grep with incremental updates
+- [x] **T012** [P] Integration test: Live grep with incremental updates
   - **Path**: `tests/integration/live_grep_integration.test.ts`
   - **Description**: End-to-end test of live_grep: type query, see streaming results, select
   - **Acceptance**: Debouncing works, results stream, navigation works
   - **Dependencies**: T003
   - **Time**: 1.5 hours
+  - **Status**: ✅ Complete
 
 ### Unit Tests (Core Utilities)
 
-- [ ] **T013** [P] Unit tests for data validation functions
+- [x] **T013** [P] Unit tests for data validation functions
   - **Path**: `tests/unit/validators.test.ts`
   - **Description**: Test validation for FileItem, SearchResult, Match, PickerConfig
   - **Acceptance**: All validation rules from data-model.md tested
   - **Dependencies**: T003
   - **Time**: 1 hour
+  - **Status**: ✅ Complete
 
-- [ ] **T014** [P] Unit tests for fuzzy matching algorithm
+- [x] **T014** [P] Unit tests for fuzzy matching algorithm
   - **Path**: `tests/unit/fuzzy_matcher.test.ts`
   - **Description**: Test fuzzy matching: scoring, ranking, performance with 10k items
   - **Acceptance**: Tests verify: partial matches, non-contiguous matches, performance <100ms for 10k
   - **Dependencies**: T003
   - **Time**: 1.5 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T015** [P] Unit tests for file system utilities
+- [x] **T015** [P] Unit tests for file system utilities
   - **Path**: `tests/unit/file_system.test.ts`
   - **Description**: Test .gitignore parsing, file discovery, binary file detection
   - **Acceptance**: .gitignore rules applied correctly, binary files detected
   - **Dependencies**: T003
   - **Time**: 1 hour
+  - **Status**: ✅ Complete
 
-- [ ] **T016** [P] Unit tests for external tool wrappers
+- [x] **T016** [P] Unit tests for external tool wrappers
   - **Path**: `tests/unit/external_tools.test.ts`
   - **Description**: Test git and ripgrep command wrappers, availability checks
   - **Acceptance**: Availability checks work, commands execute correctly
   - **Dependencies**: T003
   - **Time**: 45 min
+  - **Status**: ✅ Complete
 
 ---
 
