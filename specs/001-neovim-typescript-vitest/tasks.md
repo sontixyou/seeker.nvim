@@ -197,19 +197,21 @@ This task list implements a Neovim fuzzy finder plugin with 4 pickers (find_file
 
 ### Fuzzy Matching
 
-- [ ] **T020** [P] Integrate fuzzy matching library (fzy.js or fast-fuzzy)
+- [x] **T020** [P] Integrate fuzzy matching library (fzy.js or fast-fuzzy)
   - **Path**: `denops/seeker/fuzzy/matcher.ts`
   - **Description**: Integrate chosen library, implement scoring and ranking
   - **Acceptance**: T014 tests pass, <100ms for 10k items
   - **Dependencies**: T017
   - **Time**: 2 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T021** [P] Implement fuzzy match scorer with relevance sorting
+- [x] **T021** [P] Implement fuzzy match scorer with relevance sorting
   - **Path**: `denops/seeker/fuzzy/scorer.ts`
   - **Description**: Sort results by fuzzy match score, handle tie-breaking
   - **Acceptance**: Results sorted correctly by relevance
   - **Dependencies**: T020
   - **Time**: 1 hour
+  - **Status**: ✅ Complete
 
 ### File System Utilities
 
