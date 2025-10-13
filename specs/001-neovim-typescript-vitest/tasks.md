@@ -215,26 +215,29 @@ This task list implements a Neovim fuzzy finder plugin with 4 pickers (find_file
 
 ### File System Utilities
 
-- [ ] **T022** [P] Implement .gitignore parser using ignore package
+- [x] **T022** [P] Implement .gitignore parser using ignore package
   - **Path**: `denops/seeker/utils/file_system.ts` (gitignore section)
   - **Description**: Integrate ignore package, parse .gitignore files, filter paths
   - **Acceptance**: Part of T015 tests pass (.gitignore parsing)
   - **Dependencies**: T017
   - **Time**: 1.5 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T023** [P] Implement file discovery (ripgrep --files fallback)
+- [x] **T023** [P] Implement file discovery (ripgrep --files fallback)
   - **Path**: `denops/seeker/utils/file_system.ts` (discovery section)
   - **Description**: Use ripgrep --files for fast discovery, fallback to Deno.readDir
   - **Acceptance**: Part of T015 tests pass (file discovery)
   - **Dependencies**: T017
   - **Time**: 1.5 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T024** [P] Implement binary file and size detection
+- [x] **T024** [P] Implement binary file and size detection
   - **Path**: `denops/seeker/utils/file_system.ts` (detection section)
   - **Description**: Detect binary files, check file sizes against 10MB limit
   - **Acceptance**: Part of T015 tests pass (binary detection)
   - **Dependencies**: T017
   - **Time**: 45 min
+  - **Status**: ✅ Complete
 
 ### External Tool Integration
 
