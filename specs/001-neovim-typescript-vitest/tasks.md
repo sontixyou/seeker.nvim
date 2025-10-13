@@ -259,33 +259,37 @@ This task list implements a Neovim fuzzy finder plugin with 4 pickers (find_file
 
 ### UI Layer
 
-- [ ] **T027** Implement floating window manager
+- [x] **T027** Implement floating window manager
   - **Path**: `denops/seeker/ui/floating_window.ts`
   - **Description**: Create/manage Neovim floating windows using nvim_open_win, handle positioning
   - **Acceptance**: Opens centered floating window with rounded border
   - **Dependencies**: T017, T018
   - **Time**: 2 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T028** Implement buffer content renderer
+- [x] **T028** Implement buffer content renderer
   - **Path**: `denops/seeker/ui/renderer.ts`
   - **Description**: Render picker items to buffer, handle formatting (file paths, grep results)
   - **Acceptance**: Items displayed correctly in buffer
   - **Dependencies**: T027
   - **Time**: 1.5 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T029** Implement virtual scrolling for large result sets
+- [x] **T029** Implement virtual scrolling for large result sets
   - **Path**: `denops/seeker/ui/virtual_scroller.ts`
   - **Description**: Render only visible items (20-50), handle scrolling efficiently
   - **Acceptance**: Handles 50k+ items smoothly, only renders visible
   - **Dependencies**: T028
   - **Time**: 2.5 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T030** Implement input handling and keybindings
+- [x] **T030** Implement input handling and keybindings
   - **Path**: `denops/seeker/ui/input_handler.ts`
   - **Description**: Handle user input (typing, navigation keys, selection, cancel)
   - **Acceptance**: All keybindings from contract work: CR, Esc, C-n/p, BS, C-u
   - **Dependencies**: T027
   - **Time**: 2 hours
+  - **Status**: ✅ Complete
 
 ### Pickers (4 implementations)
 
