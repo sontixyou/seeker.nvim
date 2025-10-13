@@ -241,19 +241,21 @@ This task list implements a Neovim fuzzy finder plugin with 4 pickers (find_file
 
 ### External Tool Integration
 
-- [ ] **T025** [P] Implement git command wrapper
+- [x] **T025** [P] Implement git command wrapper
   - **Path**: `denops/seeker/utils/external_tools.ts` (git section)
   - **Description**: Wrap git ls-files, check git availability, handle errors
   - **Acceptance**: Part of T016 tests pass (git wrapper)
   - **Dependencies**: T017
   - **Time**: 1 hour
+  - **Status**: ✅ Complete
 
-- [ ] **T026** [P] Implement ripgrep command wrapper with streaming
+- [x] **T026** [P] Implement ripgrep command wrapper with streaming
   - **Path**: `denops/seeker/utils/external_tools.ts` (ripgrep section)
   - **Description**: Wrap ripgrep with --json, parse streaming output, handle errors
   - **Acceptance**: Part of T016 tests pass (ripgrep wrapper)
   - **Dependencies**: T017
   - **Time**: 2 hours
+  - **Status**: ✅ Complete
 
 ### UI Layer
 
