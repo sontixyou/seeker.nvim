@@ -1,263 +1,248 @@
-# Claude Code Context: Seeker - Neovim Fuzzy Finder Plugin
+# CLAUDE.md
 
-**Project**: Seeker
-**Type**: Neovim Plugin
-**Language**: TypeScript
-**Runtime**: Deno (via denops.vim)
-**Testing**: vitest
-
----
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Project Overview
 
-Seeker is a high-performance fuzzy finder plugin for Neovim that provides:
-- Fast file search with fuzzy matching
-- Git-tracked file filtering
-- Text search capabilities (grep)
-- Real-time incremental search
-- Floating window UI
+**Seeker** is a high-performance fuzzy finder plugin for Neovim built with TypeScript and Deno via denops.vim. It provides 4 picker types: find_files, git_files, grep_string, and live_grep.
 
-**Performance Targets**:
-- <100ms response for ≤10k files
-- <500ms response for ≤50k files
-- Real-time incremental updates
+**Runtime**: Deno (via denops.vim framework)
+**Testing**: vitest with npm
+**Branch**: Development work happens on feature branches like `001-neovim-typescript-vitest`
 
----
+## Development Commands
 
-## Technology Stack
+### Testing
+```bash
+# Run all tests (uses npm through deno task)
+deno task test
 
-### Core Dependencies
-- **denops.vim**: Deno-based plugin framework for Vim/Neovim
-- **vite**: Build tool
-- **vitest**: Testing framework
-- **TypeScript**: Primary language
+# Watch mode for TDD
+deno task test:watch
 
-### External Tools (Runtime)
-- **git**: For git_files picker (optional)
-- **ripgrep**: For grep_string and live_grep (optional)
+# Run specific test file
+npm run test tests/unit/fuzzy_matcher.test.ts
 
-### Key Libraries (from research)
-- **fzy.js** or **fast-fuzzy**: Fuzzy matching algorithm
-- **ignore**: .gitignore parsing (npm package)
+# Coverage report
+deno task coverage
 
----
-
-## Architecture
-
-### Directory Structure
-```
-denops/seeker/
-├── main.ts              # Denops entry point
-├── pickers/             # Four picker implementations
-│   ├── find_files.ts
-│   ├── git_files.ts
-│   ├── grep_string.ts
-│   └── live_grep.ts
-├── fuzzy/               # Fuzzy matching logic
-│   ├── matcher.ts
-│   └── scorer.ts
-├── ui/                  # UI management
-│   ├── floating_window.ts
-│   └── renderer.ts
-├── utils/               # Utilities
-│   ├── file_system.ts
-│   ├── external_tools.ts
-│   └── validators.ts
-└── types/
-    └── index.ts
-
-tests/
-├── unit/
-├── integration/
-└── contract/
+# UI mode
+deno task test:ui
 ```
 
-### Key Components
+### Code Quality
+```bash
+# Type checking
+deno check denops/seeker/main.ts
 
-**Pickers** (4 types):
-- `find_files`: Lists all files, respects .gitignore
-- `git_files`: Lists Git-tracked files only
-- `grep_string`: Searches for word under cursor
-- `live_grep`: Real-time incremental text search
+# Lint code
+deno task lint
 
-**Fuzzy Matcher**:
-- fzf v2 algorithm (Smith-Waterman based)
-- Scores matches based on: word boundaries, consecutive chars, position
+# Format code
+deno task fmt
 
-**UI Layer**:
-- Neovim floating windows (centered, rounded border)
-- Virtual scrolling for large result sets (20-50 visible items)
-- Debounced input (200ms for files, 300ms for grep)
-
----
-
-## Data Model
-
-### Core Entities
-
-**FileItem**:
-```typescript
-interface FileItem {
-  path: string;           // Relative path
-  absolutePath: string;   // Full path
-  score?: number;         // Fuzzy match score
-  positions?: number[];   // Match positions
-}
+# Check formatting without changes
+deno task fmt:check
 ```
 
-**SearchResult**:
-```typescript
-interface SearchResult {
-  path: string;
-  absolutePath: string;
-  lineNumber: number;
-  lineText: string;
-  matches: Match[];
-  score?: number;
-}
-```
+### Manual Testing in Neovim
+To test the plugin during development:
+1. Ensure denops.vim is installed in your Neovim config
+2. Add this repo to your Neovim runtimepath
+3. Invoke pickers: `:call denops#notify('seeker', 'findFiles', [])`
 
-**PickerInstance**:
-```typescript
-interface PickerInstance {
-  id: string;
-  type: PickerType;
-  query: string;
-  items: Array<FileItem | SearchResult>;
-  filteredItems: Array<FileItem | SearchResult>;
-  selectedIndex: number;
-  windowId: number;
-  bufferId: number;
-  state: PickerState;
-}
-```
+## Architecture Overview
 
-See `/specs/001-neovim-typescript-vitest/data-model.md` for complete data model.
+### Denops Integration Pattern
+The plugin uses denops.vim's dispatcher pattern. The entry point (`denops/seeker/main.ts`) exports a `main` function that registers dispatcher methods. Each picker function receives the `denops` instance for Neovim RPC communication.
 
----
+### Key Architectural Principles
 
-## API Contract
+**Performance-Critical Patterns**:
+- Batch Neovim RPC calls using `batch.collect()` to minimize roundtrips
+- Virtual scrolling: only render 20-50 visible items, not entire result sets
+- Incremental UI updates: update every 50 matches during streaming, not per-match
+- Debouncing: 200ms for file operations, 300ms for grep operations
+- Profile hot paths with `performance.now()` to meet targets (<100ms for 10k files)
 
-All pickers exposed via denops dispatcher:
+**Picker State Management**:
+Each picker creates a `PickerInstance` that owns:
+- Floating window ID and buffer ID
+- Current query string and filtered results
+- Selected item index
+- Picker state (idle/searching/filtering)
 
-```vim
-:call denops#notify('seeker', 'findFiles', [options])
-:call denops#notify('seeker', 'gitFiles', [options])
-:call denops#notify('seeker', 'grepString', [options])
-:call denops#notify('seeker', 'liveGrep', [options])
-```
+The instance is kept alive until the picker closes to maintain state across user input.
 
-### Common Keybindings
-- `<CR>`: Select and open
-- `<Esc>`: Close picker
-- `<C-n>/<C-p>`: Navigate items
-- `<BS>`: Delete character
-- `<C-u>`: Clear query
+**Error Handling Pattern**:
+- Check external tool availability (git, ripgrep) before picker invocation
+- Display user-friendly error messages in Neovim via `denops.call()`
+- Never crash Neovim - always catch and handle errors gracefully
+- Use `handleError()` utility for consistent error messaging
 
-See `/specs/001-neovim-typescript-vitest/contracts/picker-api.md` for full API.
+### Layer Responsibilities
 
----
+**Pickers Layer** (`pickers/`):
+- Orchestrate: file discovery → fuzzy matching → UI rendering
+- Own picker lifecycle and state management
+- Handle user input events (navigation, selection, query updates)
 
-## Development Principles
+**Fuzzy Layer** (`fuzzy/`):
+- Implement fzf v2 algorithm using fast-fuzzy library
+- Score matches based on: consecutive chars, word boundaries, position
+- Return sorted results with score and match positions
 
-### Test-Driven Development
-1. Write tests first
-2. Tests must fail
-3. Implement to pass tests
-4. Refactor
-
-### Performance Optimization
-- Batch Neovim RPC calls using `batch.collect()`
-- Debounce user input appropriately
+**UI Layer** (`ui/`):
+- Create/destroy floating windows via Neovim API
 - Virtual scrolling for large datasets
-- Incremental UI updates (every 50 matches)
-- Profile hot paths with `performance.now()`
+- Debounced input handling to prevent thrashing
+- Render highlighted matches in real-time
 
-### Error Handling
-- Check external tool availability before use
-- Display clear error messages to user
-- Fail gracefully without crashing Neovim
-- Log errors for debugging
+**Utils Layer** (`utils/`):
+- `file_system.ts`: File discovery with .gitignore support (via ignore package)
+- `external_tools.ts`: Validate and invoke git/ripgrep with proper error handling
+- `batch_rpc.ts`: Batch Neovim RPC calls for performance
+- `debounce.ts`: Debounce user input to control update frequency
 
----
+## Critical Technical Details
 
-## Key Technical Decisions
+### Fuzzy Matching Implementation
+Uses `fast-fuzzy` library (npm package) for fzf v2-style matching. The matcher:
+- Scores based on: consecutive character matches, word boundary matches, early matches
+- Returns `{ score: number, positions: number[] }` for highlighting
+- Handles 50k+ items efficiently with proper indexing
 
-### Fuzzy Matching
-**Decision**: Use fzy.js or fast-fuzzy
-**Why**: Battle-tested, handles 50k+ items efficiently
-**Alternative**: Custom fzf v2 implementation if needed
+### File Discovery Strategy
+1. **Primary**: Use ripgrep with `--files` flag (fastest, native .gitignore support)
+2. **Fallback**: Deno.readDir recursive walk + ignore package for .gitignore parsing
+3. Always check tool availability before invocation
+4. Return absolute paths but display relative paths in UI
 
-### File Discovery
-**Decision**: Use ripgrep --files + ignore package
-**Why**: Fastest available, respects .gitignore natively
-**Fallback**: Deno.readDir recursive walk
+### Text Search (Grep) Strategy
+- Use ripgrep with `--json` output for structured streaming results
+- Parse JSON lines incrementally, don't buffer entire output
+- Each match includes: path, line number, line text, match positions
+- Display clear error if ripgrep not installed (don't fail silently)
 
-### Text Search
-**Decision**: ripgrep with --json output
-**Why**: Streaming results, structured output, extremely fast
-**Error handling**: Clear message if not installed
+### Neovim RPC Optimization
+**Anti-pattern**: Calling `denops.call()` in a loop for each item
+```typescript
+// BAD: N roundtrips for N items
+for (const item of items) {
+  await denops.call('setline', [item]);
+}
+```
 
-### UI Framework
-**Decision**: Neovim floating windows via denops
-**Why**: Native performance, full type safety
-**Features**: Virtual scrolling, debounced updates
+**Correct pattern**: Batch operations
+```typescript
+// GOOD: 1 roundtrip for N items
+await denops.batch(
+  ...items.map((item, idx) => ['setline', [idx + 1, item]])
+);
+```
 
----
+## Data Model Key Types
 
-## Performance Constraints
+**FileItem**: Represents a file in find_files/git_files
+```typescript
+{ path: string, absolutePath: string, score?: number, positions?: number[] }
+```
 
-### Hard Limits
-- **File size**: 10MB max for grep operations
-- **Binary files**: Excluded from grep
-- **Max results displayed**: 1,000 items (configurable)
-- **Virtual scroll window**: 20-50 visible items
+**SearchResult**: Represents a grep match
+```typescript
+{ path: string, absolutePath: string, lineNumber: number, lineText: string, matches: Match[] }
+```
 
-### Timing Targets
+**PickerInstance**: Runtime state for active picker
+```typescript
+{ id: string, type: PickerType, query: string, items: T[], filteredItems: T[], selectedIndex: number, windowId: number, bufferId: number, state: PickerState }
+```
+
+See `denops/seeker/types/index.ts` for complete type definitions.
+
+## Testing Strategy
+
+### Test Organization
+- `tests/unit/`: Pure functions (fuzzy matcher, validators, utils)
+- `tests/integration/`: Picker workflows with mocked denops
+- `tests/contract/`: API contract validation
+- `tests/performance/`: Benchmark against performance targets
+
+### TDD Workflow
+The project follows strict TDD:
+1. Write failing test first
+2. Implement minimal code to pass
+3. Refactor for performance/clarity
+4. Tests must cover: happy path, edge cases, error conditions
+
+### Performance Benchmarks
+Tests in `tests/performance/` validate:
 - File list load: <500ms for 10k files
-- Fuzzy match update: <100ms for 50k items
-- UI render: <16ms (60fps)
-- Search debounce: 150-300ms
+- Fuzzy match: <100ms for 50k items
+- UI render: <16ms per frame (60fps)
+
+Run benchmarks after optimizations to verify improvements.
+
+## Project Specifications
+
+Detailed specs are in `specs/001-neovim-typescript-vitest/`:
+- `spec.md`: Feature requirements and acceptance criteria
+- `plan.md`: Implementation phases and task breakdown
+- `data-model.md`: Complete data model documentation
+- `contracts/picker-api.md`: Public API contract for each picker
+- `research.md`: Technical research findings (fuzzy algorithms, tools)
+
+Refer to these when implementing new features or debugging behavior.
+
+## Common Patterns
+
+### Adding a New Picker
+1. Create `denops/seeker/pickers/my_picker.ts`
+2. Export async function: `async myPicker(denops: Denops, options: MyOptions)`
+3. Register dispatcher in `denops/seeker/main.ts`
+4. Add types to `denops/seeker/types/index.ts`
+5. Write tests: unit → integration → contract
+6. Update API docs in `specs/*/contracts/`
+
+### Performance Optimization Checklist
+- [ ] Batch all Neovim RPC calls
+- [ ] Profile with `performance.now()` to find bottlenecks
+- [ ] Use virtual scrolling for >100 items
+- [ ] Debounce user input appropriately
+- [ ] Stream large results incrementally (update UI every 50 matches)
+- [ ] Run performance benchmarks to validate
+
+### Debugging Checklist
+- Check denops logs: `:messages` in Neovim
+- Use `logDebug()` from `utils/error_handler.ts`
+- Run type checking: `deno check denops/seeker/main.ts`
+- Run specific test: `npm run test path/to/test.test.ts`
+- Verify external tools: `git --version`, `rg --version`
+
+## External Dependencies
+
+**Runtime (must be installed by users)**:
+- denops.vim: Deno plugin framework for Neovim
+- Deno: Runtime for TypeScript
+- git: Required for git_files picker (optional)
+- ripgrep: Required for grep_string and live_grep pickers (optional)
+
+**NPM packages (bundled)**:
+- fast-fuzzy: Fuzzy matching algorithm
+- ignore: .gitignore parsing
+
+**Dev dependencies**:
+- vitest: Test runner
+- typescript: Type checking
+
+## Key Files
+
+- `denops/seeker/main.ts` - Denops entry point and dispatcher
+- `denops/seeker/types/index.ts` - All TypeScript type definitions
+- `vitest.config.ts` - Test configuration
+- `deno.json` - Deno tasks and compiler options
+- `package.json` - NPM dependencies and scripts
 
 ---
 
-## Current Status
-
-**Feature Branch**: `001-neovim-typescript-vitest`
-
-**Completed**:
-- ✅ Feature specification with clarifications
-- ✅ Technical research
-- ✅ Data model design
-- ✅ API contracts defined
-- ✅ Quickstart guide created
-
-**Next Steps**:
-1. Run `/tasks` to generate implementation tasks
-2. Implement core fuzzy matching
-3. Build picker infrastructure
-4. Implement each picker type
-5. Create UI layer
-6. Add tests
-7. Performance optimization
-
----
-
-## References
-
-**Documentation**:
-- [Feature Spec](./specs/001-neovim-typescript-vitest/spec.md)
-- [Implementation Plan](./specs/001-neovim-typescript-vitest/plan.md)
-- [Research](./specs/001-neovim-typescript-vitest/research.md)
-- [Data Model](./specs/001-neovim-typescript-vitest/data-model.md)
-- [API Contract](./specs/001-neovim-typescript-vitest/contracts/picker-api.md)
-- [Quickstart](./specs/001-neovim-typescript-vitest/quickstart.md)
-
-**External**:
-- [Denops Documentation](https://vim-denops.github.io/denops-documentation/)
-- [Neovim API](https://neovim.io/doc/user/api.html)
-- [Ripgrep Guide](https://github.com/BurntSushi/ripgrep/blob/master/GUIDE.md)
-
----
-
-*Last updated: 2025-10-09*
+*Last updated: 2025-101-14*
