@@ -293,33 +293,37 @@ This task list implements a Neovim fuzzy finder plugin with 4 pickers (find_file
 
 ### Pickers (4 implementations)
 
-- [ ] **T031** Implement FindFilesPicker
+- [x] **T031** Implement FindFilesPicker
   - **Path**: `denops/seeker/pickers/find_files.ts`
   - **Description**: Implement find_files picker: discover files, apply .gitignore, fuzzy match, open selected
   - **Acceptance**: T005 and T009 tests pass
   - **Dependencies**: T020, T021, T022, T023, T024, T027, T028, T029, T030
   - **Time**: 3 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T032** Implement GitFilesPicker
+- [x] **T032** Implement GitFilesPicker
   - **Path**: `denops/seeker/pickers/git_files.ts`
   - **Description**: Implement git_files picker: check git, list tracked files, fuzzy match, open selected
   - **Acceptance**: T006 and T010 tests pass
   - **Dependencies**: T020, T021, T025, T027, T028, T029, T030
   - **Time**: 2.5 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T033** Implement GrepStringPicker
+- [x] **T033** Implement GrepStringPicker
   - **Path**: `denops/seeker/pickers/grep_string.ts`
   - **Description**: Implement grep_string picker: extract word, run ripgrep, display results, navigate to line
   - **Acceptance**: T007 and T011 tests pass
   - **Dependencies**: T020, T021, T026, T027, T028, T029, T030
   - **Time**: 3 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T034** Implement LiveGrepPicker
+- [x] **T034** Implement LiveGrepPicker
   - **Path**: `denops/seeker/pickers/live_grep.ts`
   - **Description**: Implement live_grep picker: debounced search, streaming results, incremental updates
   - **Acceptance**: T008 and T012 tests pass
   - **Dependencies**: T019, T020, T021, T026, T027, T028, T029, T030
   - **Time**: 3.5 hours
+  - **Status**: ✅ Complete
 
 ### Denops Entry Point
 
