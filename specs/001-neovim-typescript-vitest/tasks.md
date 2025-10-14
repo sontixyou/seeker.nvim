@@ -383,26 +383,29 @@ This task list implements a Neovim fuzzy finder plugin with 4 pickers (find_file
 
 ## Phase 3.5: Polish
 
-- [ ] **T041** [P] Add comprehensive error messages
+- [x] **T041** [P] Add comprehensive error messages
   - **Path**: Various files
   - **Description**: Ensure all error cases have clear, helpful messages matching contract specs
   - **Acceptance**: All error messages from contracts implemented
   - **Dependencies**: T036
   - **Time**: 1 hour
+  - **Status**: ✅ Complete
 
-- [ ] **T042** [P] Create plugin documentation (README.md)
+- [x] **T042** [P] Create plugin documentation (README.md)
   - **Path**: `README.md`
   - **Description**: Document installation, usage, configuration, keybindings
   - **Acceptance**: README covers all features, clear examples
   - **Dependencies**: T035
   - **Time**: 1.5 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T043** [P] Add vim help documentation
+- [x] **T043** [P] Add vim help documentation
   - **Path**: `doc/seeker.txt`
   - **Description**: Create Vim help file with :help seeker documentation
   - **Acceptance**: Help file follows Vim conventions, covers all features
   - **Dependencies**: T035
   - **Time**: 2 hours
+  - **Status**: ✅ Complete
 
 - [ ] **T044** Execute manual testing from quickstart.md
   - **Path**: N/A (manual testing)
@@ -410,13 +413,15 @@ This task list implements a Neovim fuzzy finder plugin with 4 pickers (find_file
   - **Acceptance**: All checklist items pass
   - **Dependencies**: T035
   - **Time**: 2 hours
+  - **Status**: ⏸️ Pending (requires manual testing)
 
-- [ ] **T045** Code cleanup and refactoring
+- [x] **T045** Code cleanup and refactoring
   - **Path**: Various files
   - **Description**: Remove duplication, improve code organization, add JSDoc comments
   - **Acceptance**: Code passes lint, no major duplication, well-documented
   - **Dependencies**: T035
   - **Time**: 2 hours
+  - **Status**: ✅ Complete
 
 ---
 
