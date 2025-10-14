@@ -58,6 +58,12 @@ interface FindFilesPickerState {
 }
 
 /**
+ * Global map to store active picker instances
+ * Key: bufferId, Value: picker instance
+ */
+const activePickerInstances = new Map<number, FindFilesPicker>();
+
+/**
  * Find files picker instance
  */
 export class FindFilesPicker {
@@ -114,6 +120,11 @@ export class FindFilesPicker {
     }
 
     this.state.active = false;
+
+    // Remove from active instances map
+    if (this.state.promptBuffer) {
+      activePickerInstances.delete(this.state.promptBuffer.bufferId);
+    }
 
     // Close prompt buffer first
     if (this.state.promptBuffer) {
@@ -233,45 +244,37 @@ export class FindFilesPicker {
     if (!this.state.promptBuffer) return;
 
     const bufnr = this.state.promptBuffer.bufferId;
+    const pluginName = this.state.denops.name;
+
+    // Register this picker instance for denops callbacks
+    activePickerInstances.set(bufnr, this);
 
     // Navigation: Ctrl-n (next)
     await this.state.denops.call("nvim_buf_set_keymap", bufnr, "i", "<C-n>",
-      "", {
+      `<Cmd>call denops#notify('${pluginName}', 'pickerNavigate', [${bufnr}, 'next'])<CR>`, {
         noremap: true,
         silent: true,
-        callback: async () => {
-          await this.handleNavigate("next");
-        },
       });
 
     // Navigation: Ctrl-p (previous)
     await this.state.denops.call("nvim_buf_set_keymap", bufnr, "i", "<C-p>",
-      "", {
+      `<Cmd>call denops#notify('${pluginName}', 'pickerNavigate', [${bufnr}, 'previous'])<CR>`, {
         noremap: true,
         silent: true,
-        callback: async () => {
-          await this.handleNavigate("previous");
-        },
       });
 
     // Select: Enter
     await this.state.denops.call("nvim_buf_set_keymap", bufnr, "i", "<CR>",
-      "", {
+      `<Cmd>call denops#notify('${pluginName}', 'pickerSelect', [${bufnr}])<CR>`, {
         noremap: true,
         silent: true,
-        callback: async () => {
-          await this.handleSelect();
-        },
       });
 
     // Cancel: Escape
     await this.state.denops.call("nvim_buf_set_keymap", bufnr, "i", "<Esc>",
-      "", {
+      `<Cmd>call denops#notify('${pluginName}', 'pickerCancel', [${bufnr}])<CR>`, {
         noremap: true,
         silent: true,
-        callback: async () => {
-          await this.handleCancel();
-        },
       });
   }
 
@@ -439,4 +442,65 @@ export async function findFiles(
 ): Promise<void> {
   const picker = new FindFilesPicker(denops);
   await picker.open(options);
+}
+
+/**
+ * Handler for picker navigation
+ * Called by key mappings via denops#notify
+ *
+ * @param bufferId - Buffer ID
+ * @param direction - Navigation direction
+ */
+export async function handlePickerNavigate(
+  bufferId: number,
+  direction: "next" | "previous",
+): Promise<void> {
+  const picker = activePickerInstances.get(bufferId);
+  if (!picker) {
+    return;
+  }
+
+  try {
+    await picker["handleNavigate"](direction);
+  } catch (error) {
+    console.error("Error in handlePickerNavigate:", error);
+  }
+}
+
+/**
+ * Handler for picker selection
+ * Called by Enter key mapping via denops#notify
+ *
+ * @param bufferId - Buffer ID
+ */
+export async function handlePickerSelect(bufferId: number): Promise<void> {
+  const picker = activePickerInstances.get(bufferId);
+  if (!picker) {
+    return;
+  }
+
+  try {
+    await picker["handleSelect"]();
+  } catch (error) {
+    console.error("Error in handlePickerSelect:", error);
+  }
+}
+
+/**
+ * Handler for picker cancellation
+ * Called by Escape key mapping via denops#notify
+ *
+ * @param bufferId - Buffer ID
+ */
+export async function handlePickerCancel(bufferId: number): Promise<void> {
+  const picker = activePickerInstances.get(bufferId);
+  if (!picker) {
+    return;
+  }
+
+  try {
+    await picker["handleCancel"]();
+  } catch (error) {
+    console.error("Error in handlePickerCancel:", error);
+  }
 }
