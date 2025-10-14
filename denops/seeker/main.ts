@@ -1,27 +1,118 @@
-// Seeker - Neovim Fuzzy Finder Plugin
-// Main entry point for denops plugin
+/**
+ * Seeker - Neovim Fuzzy Finder Plugin
+ * Main entry point for denops plugin
+ *
+ * This file provides the denops dispatcher that connects Vim/Neovim
+ * commands to the picker implementations.
+ */
 
 import type { Entrypoint } from "@denops/std";
+import { findFiles } from "./pickers/find_files.ts";
+import { gitFiles } from "./pickers/git_files.ts";
+import { grepString } from "./pickers/grep_string.ts";
+import { liveGrep } from "./pickers/live_grep.ts";
+import type {
+  FindFilesOptions,
+  GitFilesOptions,
+  GrepStringOptions,
+  LiveGrepOptions,
+} from "./types/index.ts";
+import { handleError, logDebug } from "./utils/error_handler.ts";
 
+/**
+ * Main entry point for Seeker denops plugin
+ *
+ * Registers dispatcher methods for all 4 picker types:
+ * - findFiles: File search with .gitignore support
+ * - gitFiles: Git-tracked files only
+ * - grepString: Search word under cursor
+ * - liveGrep: Real-time incremental search
+ */
 export const main: Entrypoint = (denops) => {
+  // Register dispatcher methods
   denops.dispatcher = {
-    async findFiles(_options: unknown): Promise<void> {
-      // To be implemented
-      await denops.cmd('echo "Seeker: findFiles not yet implemented"');
+    /**
+     * Find files picker
+     * Lists and fuzzy searches all files in current directory
+     *
+     * @param options - FindFilesOptions or empty object
+     */
+    async findFiles(options: unknown = {}): Promise<void> {
+      try {
+        logDebug("findFiles called with options:", options);
+
+        // Validate and cast options
+        const pickerOptions = (options || {}) as FindFilesOptions;
+
+        // Invoke picker
+        await findFiles(denops, pickerOptions);
+      } catch (error) {
+        await handleError(denops, "Find Files", error);
+      }
     },
-    async gitFiles(_options: unknown): Promise<void> {
-      // To be implemented
-      await denops.cmd('echo "Seeker: gitFiles not yet implemented"');
+
+    /**
+     * Git files picker
+     * Lists and fuzzy searches Git-tracked files only
+     *
+     * @param options - GitFilesOptions or empty object
+     */
+    async gitFiles(options: unknown = {}): Promise<void> {
+      try {
+        logDebug("gitFiles called with options:", options);
+
+        // Validate and cast options
+        const pickerOptions = (options || {}) as GitFilesOptions;
+
+        // Invoke picker
+        await gitFiles(denops, pickerOptions);
+      } catch (error) {
+        await handleError(denops, "Git Files", error);
+      }
     },
-    async grepString(_options: unknown): Promise<void> {
-      // To be implemented
-      await denops.cmd('echo "Seeker: grepString not yet implemented"');
+
+    /**
+     * Grep string picker
+     * Searches for word under cursor or selection
+     *
+     * @param options - GrepStringOptions or empty object
+     */
+    async grepString(options: unknown = {}): Promise<void> {
+      try {
+        logDebug("grepString called with options:", options);
+
+        // Validate and cast options
+        const pickerOptions = (options || {}) as GrepStringOptions;
+
+        // Invoke picker
+        await grepString(denops, pickerOptions);
+      } catch (error) {
+        await handleError(denops, "Grep String", error);
+      }
     },
-    async liveGrep(_options: unknown): Promise<void> {
-      // To be implemented
-      await denops.cmd('echo "Seeker: liveGrep not yet implemented"');
+
+    /**
+     * Live grep picker
+     * Real-time incremental text search
+     *
+     * @param options - LiveGrepOptions or empty object
+     */
+    async liveGrep(options: unknown = {}): Promise<void> {
+      try {
+        logDebug("liveGrep called with options:", options);
+
+        // Validate and cast options
+        const pickerOptions = (options || {}) as LiveGrepOptions;
+
+        // Invoke picker
+        await liveGrep(denops, pickerOptions);
+      } catch (error) {
+        await handleError(denops, "Live Grep", error);
+      }
     },
   };
 
-  console.log("Seeker plugin loaded");
+  // Log successful initialization
+  logDebug("Seeker plugin loaded successfully");
+  console.log("Seeker: Fuzzy finder plugin initialized");
 };

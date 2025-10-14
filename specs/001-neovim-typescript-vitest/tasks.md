@@ -169,216 +169,243 @@ This task list implements a Neovim fuzzy finder plugin with 4 pickers (find_file
 
 ### Type Definitions
 
-- [ ] **T017** [P] Create TypeScript type definitions
+- [x] **T017** [P] Create TypeScript type definitions
   - **Path**: `denops/seeker/types/index.ts`
   - **Description**: Define all interfaces from data-model.md: FileItem, SearchResult, Match, PickerInstance, Query, PickerConfig, WindowConfig, enums
   - **Acceptance**: All types defined, exported, compile without errors
   - **Dependencies**: T005-T016 (tests written and failing)
   - **Time**: 1 hour
+  - **Status**: ✅ Complete
 
 ### Validation and Utilities
 
-- [ ] **T018** [P] Implement data validation functions
+- [x] **T018** [P] Implement data validation functions
   - **Path**: `denops/seeker/utils/validators.ts`
   - **Description**: Implement validation for all entities per data-model.md validation rules
   - **Acceptance**: T013 tests pass
   - **Dependencies**: T017
   - **Time**: 1.5 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T019** [P] Implement debouncing utility
+- [x] **T019** [P] Implement debouncing utility
   - **Path**: `denops/seeker/utils/debounce.ts`
   - **Description**: Implement Debouncer class with configurable delay, cancellation
   - **Acceptance**: Debounces function calls, cancellable
   - **Dependencies**: T017
   - **Time**: 30 min
+  - **Status**: ✅ Complete
 
 ### Fuzzy Matching
 
-- [ ] **T020** [P] Integrate fuzzy matching library (fzy.js or fast-fuzzy)
+- [x] **T020** [P] Integrate fuzzy matching library (fzy.js or fast-fuzzy)
   - **Path**: `denops/seeker/fuzzy/matcher.ts`
   - **Description**: Integrate chosen library, implement scoring and ranking
   - **Acceptance**: T014 tests pass, <100ms for 10k items
   - **Dependencies**: T017
   - **Time**: 2 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T021** [P] Implement fuzzy match scorer with relevance sorting
+- [x] **T021** [P] Implement fuzzy match scorer with relevance sorting
   - **Path**: `denops/seeker/fuzzy/scorer.ts`
   - **Description**: Sort results by fuzzy match score, handle tie-breaking
   - **Acceptance**: Results sorted correctly by relevance
   - **Dependencies**: T020
   - **Time**: 1 hour
+  - **Status**: ✅ Complete
 
 ### File System Utilities
 
-- [ ] **T022** [P] Implement .gitignore parser using ignore package
+- [x] **T022** [P] Implement .gitignore parser using ignore package
   - **Path**: `denops/seeker/utils/file_system.ts` (gitignore section)
   - **Description**: Integrate ignore package, parse .gitignore files, filter paths
   - **Acceptance**: Part of T015 tests pass (.gitignore parsing)
   - **Dependencies**: T017
   - **Time**: 1.5 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T023** [P] Implement file discovery (ripgrep --files fallback)
+- [x] **T023** [P] Implement file discovery (ripgrep --files fallback)
   - **Path**: `denops/seeker/utils/file_system.ts` (discovery section)
   - **Description**: Use ripgrep --files for fast discovery, fallback to Deno.readDir
   - **Acceptance**: Part of T015 tests pass (file discovery)
   - **Dependencies**: T017
   - **Time**: 1.5 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T024** [P] Implement binary file and size detection
+- [x] **T024** [P] Implement binary file and size detection
   - **Path**: `denops/seeker/utils/file_system.ts` (detection section)
   - **Description**: Detect binary files, check file sizes against 10MB limit
   - **Acceptance**: Part of T015 tests pass (binary detection)
   - **Dependencies**: T017
   - **Time**: 45 min
+  - **Status**: ✅ Complete
 
 ### External Tool Integration
 
-- [ ] **T025** [P] Implement git command wrapper
+- [x] **T025** [P] Implement git command wrapper
   - **Path**: `denops/seeker/utils/external_tools.ts` (git section)
   - **Description**: Wrap git ls-files, check git availability, handle errors
   - **Acceptance**: Part of T016 tests pass (git wrapper)
   - **Dependencies**: T017
   - **Time**: 1 hour
+  - **Status**: ✅ Complete
 
-- [ ] **T026** [P] Implement ripgrep command wrapper with streaming
+- [x] **T026** [P] Implement ripgrep command wrapper with streaming
   - **Path**: `denops/seeker/utils/external_tools.ts` (ripgrep section)
   - **Description**: Wrap ripgrep with --json, parse streaming output, handle errors
   - **Acceptance**: Part of T016 tests pass (ripgrep wrapper)
   - **Dependencies**: T017
   - **Time**: 2 hours
+  - **Status**: ✅ Complete
 
 ### UI Layer
 
-- [ ] **T027** Implement floating window manager
+- [x] **T027** Implement floating window manager
   - **Path**: `denops/seeker/ui/floating_window.ts`
   - **Description**: Create/manage Neovim floating windows using nvim_open_win, handle positioning
   - **Acceptance**: Opens centered floating window with rounded border
   - **Dependencies**: T017, T018
   - **Time**: 2 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T028** Implement buffer content renderer
+- [x] **T028** Implement buffer content renderer
   - **Path**: `denops/seeker/ui/renderer.ts`
   - **Description**: Render picker items to buffer, handle formatting (file paths, grep results)
   - **Acceptance**: Items displayed correctly in buffer
   - **Dependencies**: T027
   - **Time**: 1.5 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T029** Implement virtual scrolling for large result sets
+- [x] **T029** Implement virtual scrolling for large result sets
   - **Path**: `denops/seeker/ui/virtual_scroller.ts`
   - **Description**: Render only visible items (20-50), handle scrolling efficiently
   - **Acceptance**: Handles 50k+ items smoothly, only renders visible
   - **Dependencies**: T028
   - **Time**: 2.5 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T030** Implement input handling and keybindings
+- [x] **T030** Implement input handling and keybindings
   - **Path**: `denops/seeker/ui/input_handler.ts`
   - **Description**: Handle user input (typing, navigation keys, selection, cancel)
   - **Acceptance**: All keybindings from contract work: CR, Esc, C-n/p, BS, C-u
   - **Dependencies**: T027
   - **Time**: 2 hours
+  - **Status**: ✅ Complete
 
 ### Pickers (4 implementations)
 
-- [ ] **T031** Implement FindFilesPicker
+- [x] **T031** Implement FindFilesPicker
   - **Path**: `denops/seeker/pickers/find_files.ts`
   - **Description**: Implement find_files picker: discover files, apply .gitignore, fuzzy match, open selected
   - **Acceptance**: T005 and T009 tests pass
   - **Dependencies**: T020, T021, T022, T023, T024, T027, T028, T029, T030
   - **Time**: 3 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T032** Implement GitFilesPicker
+- [x] **T032** Implement GitFilesPicker
   - **Path**: `denops/seeker/pickers/git_files.ts`
   - **Description**: Implement git_files picker: check git, list tracked files, fuzzy match, open selected
   - **Acceptance**: T006 and T010 tests pass
   - **Dependencies**: T020, T021, T025, T027, T028, T029, T030
   - **Time**: 2.5 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T033** Implement GrepStringPicker
+- [x] **T033** Implement GrepStringPicker
   - **Path**: `denops/seeker/pickers/grep_string.ts`
   - **Description**: Implement grep_string picker: extract word, run ripgrep, display results, navigate to line
   - **Acceptance**: T007 and T011 tests pass
   - **Dependencies**: T020, T021, T026, T027, T028, T029, T030
   - **Time**: 3 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T034** Implement LiveGrepPicker
+- [x] **T034** Implement LiveGrepPicker
   - **Path**: `denops/seeker/pickers/live_grep.ts`
   - **Description**: Implement live_grep picker: debounced search, streaming results, incremental updates
   - **Acceptance**: T008 and T012 tests pass
   - **Dependencies**: T019, T020, T021, T026, T027, T028, T029, T030
   - **Time**: 3.5 hours
+  - **Status**: ✅ Complete
 
 ### Denops Entry Point
 
-- [ ] **T035** Implement denops main entry point
+- [x] **T035** Implement denops main entry point
   - **Path**: `denops/seeker/main.ts`
   - **Description**: Create denops plugin entry point, register dispatcher methods for all 4 pickers
   - **Acceptance**: All pickers invocable via denops#notify('seeker', 'methodName', [])
   - **Dependencies**: T031, T032, T033, T034
   - **Time**: 1.5 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T036** Implement error handling and logging
+- [x] **T036** Implement error handling and logging
   - **Path**: `denops/seeker/utils/error_handler.ts`
   - **Description**: Centralized error handling, display errors to user via Neovim messages
   - **Acceptance**: Errors displayed clearly, logged for debugging
   - **Dependencies**: T035
   - **Time**: 1 hour
+  - **Status**: ✅ Complete
 
 ---
 
 ## Phase 3.4: Performance Optimization
 
-- [ ] **T037** Implement batch RPC operations
+- [x] **T037** Implement batch RPC operations
   - **Path**: `denops/seeker/utils/batch_rpc.ts`
   - **Description**: Use denops batch.collect() to minimize RPC calls
   - **Acceptance**: Multiple API calls batched into single RPC
   - **Dependencies**: T035
   - **Time**: 1.5 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T038** Optimize fuzzy matching for large datasets
+- [x] **T038** Optimize fuzzy matching for large datasets
   - **Path**: `denops/seeker/fuzzy/matcher.ts` (optimization)
   - **Description**: Add optimizations: early termination, result caching if beneficial
   - **Acceptance**: Maintains <100ms for 10k, <500ms for 50k
   - **Dependencies**: T020, T037
   - **Time**: 2 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T039** Add incremental rendering for streaming results
+- [x] **T039** Add incremental rendering for streaming results
   - **Path**: `denops/seeker/ui/renderer.ts` (incremental updates)
   - **Description**: Update UI every 50 matches during streaming (live_grep, ripgrep)
   - **Acceptance**: UI updates incrementally, remains responsive
   - **Dependencies**: T028, T034
   - **Time**: 1.5 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T040** Performance benchmarking and profiling
+- [x] **T040** Performance benchmarking and profiling
   - **Path**: `tests/performance/benchmarks.test.ts`
   - **Description**: Create performance tests for key operations, measure against targets
   - **Acceptance**: All operations meet performance targets from spec
   - **Dependencies**: T035
   - **Time**: 2 hours
+  - **Status**: ✅ Complete
 
 ---
 
 ## Phase 3.5: Polish
 
-- [ ] **T041** [P] Add comprehensive error messages
+- [x] **T041** [P] Add comprehensive error messages
   - **Path**: Various files
   - **Description**: Ensure all error cases have clear, helpful messages matching contract specs
   - **Acceptance**: All error messages from contracts implemented
   - **Dependencies**: T036
   - **Time**: 1 hour
+  - **Status**: ✅ Complete
 
-- [ ] **T042** [P] Create plugin documentation (README.md)
+- [x] **T042** [P] Create plugin documentation (README.md)
   - **Path**: `README.md`
   - **Description**: Document installation, usage, configuration, keybindings
   - **Acceptance**: README covers all features, clear examples
   - **Dependencies**: T035
   - **Time**: 1.5 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T043** [P] Add vim help documentation
+- [x] **T043** [P] Add vim help documentation
   - **Path**: `doc/seeker.txt`
   - **Description**: Create Vim help file with :help seeker documentation
   - **Acceptance**: Help file follows Vim conventions, covers all features
   - **Dependencies**: T035
   - **Time**: 2 hours
+  - **Status**: ✅ Complete
 
 - [ ] **T044** Execute manual testing from quickstart.md
   - **Path**: N/A (manual testing)
@@ -386,13 +413,15 @@ This task list implements a Neovim fuzzy finder plugin with 4 pickers (find_file
   - **Acceptance**: All checklist items pass
   - **Dependencies**: T035
   - **Time**: 2 hours
+  - **Status**: ⏸️ Pending (requires manual testing)
 
-- [ ] **T045** Code cleanup and refactoring
+- [x] **T045** Code cleanup and refactoring
   - **Path**: Various files
   - **Description**: Remove duplication, improve code organization, add JSDoc comments
   - **Acceptance**: Code passes lint, no major duplication, well-documented
   - **Dependencies**: T035
   - **Time**: 2 hours
+  - **Status**: ✅ Complete
 
 ---
 
