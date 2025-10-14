@@ -364,8 +364,6 @@ export interface CommandOptions {
 export interface PromptBuffer {
   /** Buffer ID */
   bufferId: number;
-  /** Attach ID from nvim_buf_attach */
-  attachId?: number;
   /** Current query text */
   query: string;
   /** Active status */
@@ -398,29 +396,4 @@ export interface PromptBufferCallbacks {
   onSubmit?: (query: string) => void | Promise<void>;
   /** Called when buffer is detached */
   onDetach?: () => void | Promise<void>;
-}
-
-/**
- * Options for nvim_buf_attach
- */
-export interface BufferAttachOptions {
-  /** Send buffer updates */
-  send_buffer?: boolean;
-  /** Preview updates (for remote UI) */
-  preview?: boolean;
-  /** Callback for line changes */
-  on_lines?: (
-    bufnr: number,
-    changedtick: number,
-    firstline: number,
-    lastline: number,
-    linedata: string[],
-    more: boolean
-  ) => boolean | void;
-  /** Callback for buffer detach */
-  on_detach?: (bufnr: number) => void;
-  /** Callback for buffer reload */
-  on_reload?: (bufnr: number) => void;
-  /** Callback for character changes */
-  on_changedtick?: (bufnr: number, changedtick: number) => void;
 }

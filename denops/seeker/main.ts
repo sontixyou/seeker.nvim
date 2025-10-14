@@ -11,6 +11,7 @@ import { findFiles } from "./pickers/find_files.ts";
 import { gitFiles } from "./pickers/git_files.ts";
 import { grepString } from "./pickers/grep_string.ts";
 import { liveGrep } from "./pickers/live_grep.ts";
+import { handlePromptBufferChanged } from "./ui/prompt_buffer.ts";
 import type {
   FindFilesOptions,
   GitFilesOptions,
@@ -108,6 +109,25 @@ export const main: Entrypoint = (denops) => {
         await liveGrep(denops, pickerOptions);
       } catch (error) {
         await handleError(denops, "Live Grep", error);
+      }
+    },
+
+    /**
+     * Internal handler for prompt buffer changes
+     * Called by autocmd when TextChangedI event fires
+     *
+     * @param bufferId - Buffer ID
+     */
+    async promptBufferChanged(bufferId: unknown): Promise<void> {
+      try {
+        if (typeof bufferId !== "number") {
+          logDebug("Invalid bufferId for promptBufferChanged:", bufferId);
+          return;
+        }
+
+        await handlePromptBufferChanged(denops, bufferId);
+      } catch (error) {
+        logDebug("Error in promptBufferChanged handler:", error);
       }
     },
   };

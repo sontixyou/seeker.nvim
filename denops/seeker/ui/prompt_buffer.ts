@@ -13,10 +13,39 @@ import type { Denops } from "jsr:@denops/std@^7.0.0";
 import type {
   PromptBuffer,
   PromptBufferOptions,
-  BufferAttachOptions,
 } from "../types/index.ts";
 import { debounce } from "../utils/debounce.ts";
 import { logDebug } from "../utils/error_handler.ts";
+
+/**
+ * Global map to store prompt buffer callbacks
+ * Key: bufferId, Value: debounced callback function
+ */
+const promptBufferCallbacks = new Map<number, (query: string) => void>();
+
+/**
+ * Handler for prompt buffer text changes
+ * Called by autocmd when TextChangedI event fires
+ *
+ * @param denops - Denops instance
+ * @param bufferId - Buffer ID
+ */
+export async function handlePromptBufferChanged(
+  denops: Denops,
+  bufferId: number,
+): Promise<void> {
+  const callback = promptBufferCallbacks.get(bufferId);
+  if (!callback) {
+    return;
+  }
+
+  try {
+    const query = await getPromptText(denops, bufferId);
+    callback(query);
+  } catch (error) {
+    logDebug("Error in handlePromptBufferChanged:", error);
+  }
+}
 
 /**
  * Creates a prompt buffer for interactive input
@@ -102,46 +131,37 @@ export async function createPromptBuffer(
     logDebug("onSubmit callback will be handled via key mapping");
   }
 
-  // Attach to buffer to monitor changes
-  const attachOptions: BufferAttachOptions = {
-    on_lines: (
-      _bufnr: number,
-      _changedtick: number,
-      _firstline: number,
-      _lastline: number,
-      _linedata: string[],
-      _more: boolean,
-    ) => {
-      // Get current query text asynchronously and trigger callback
-      getPromptText(denops, bufferId).then((query) => {
-        // Call debounced onChange callback
-        if (debouncedOnQueryChange) {
-          debouncedOnQueryChange(query);
-        }
-      }).catch((error) => {
-        logDebug("Error getting prompt text:", error);
-      });
+  // Set up autocmd to monitor buffer changes instead of nvim_buf_attach
+  // (nvim_buf_attach only accepts Lua callbacks, not JS/TS callbacks)
+  if (debouncedOnQueryChange) {
+    const augroup = `seeker_prompt_${bufferId}`;
 
-      return false; // Don't prevent further updates
-    },
-    on_detach: () => {
-      logDebug("Prompt buffer detached:", bufferId);
-    },
-  };
+    // Create autocmd group
+    await denops.cmd(`augroup ${augroup}`);
+    await denops.cmd("autocmd!");
 
-  // Attach to buffer
-  const attachId = await denops.call(
-    "nvim_buf_attach",
-    bufferId,
-    false,
-    attachOptions,
-  ) as number;
+    // TextChangedI: fires when text changes in insert mode
+    await denops.cmd(
+      `autocmd TextChangedI <buffer=${bufferId}> call denops#notify('${denops.name}', 'promptBufferChanged', [${bufferId}])`
+    );
 
-  logDebug("Prompt buffer created:", { bufferId, attachId });
+    // Clean up autocmd when buffer is deleted
+    await denops.cmd(
+      `autocmd BufDelete <buffer=${bufferId}> autocmd! ${augroup}`
+    );
+
+    await denops.cmd("augroup END");
+
+    // Store the callback in a global map so the denops handler can access it
+    if (!promptBufferCallbacks.has(bufferId)) {
+      promptBufferCallbacks.set(bufferId, debouncedOnQueryChange);
+    }
+  }
+
+  logDebug("Prompt buffer created:", { bufferId });
 
   return {
     bufferId,
-    attachId,
     query: initialQuery,
     active: true,
   };
@@ -251,12 +271,10 @@ export async function closePromptBuffer(
   logDebug("Closing prompt buffer:", promptBuffer.bufferId);
 
   try {
-    // Detach from buffer if attached
-    if (promptBuffer.attachId !== undefined) {
-      await denops.call("nvim_buf_detach", promptBuffer.bufferId);
-    }
+    // Remove callback from global map
+    promptBufferCallbacks.delete(promptBuffer.bufferId);
 
-    // Delete buffer
+    // Delete buffer (this will also trigger BufDelete autocmd cleanup)
     const bufExists = await denops.call(
       "nvim_buf_is_valid",
       promptBuffer.bufferId,
