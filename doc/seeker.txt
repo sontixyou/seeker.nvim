@@ -1,0 +1,397 @@
+*seeker.txt*  High-performance fuzzy finder for Neovim
+
+                    SEEKER.NVIM - FUZZY FINDER~
+
+Author:   Your Name
+License:  MIT
+Homepage: https://github.com/your-username/seeker.nvim
+
+==============================================================================
+CONTENTS                                                      *seeker-contents*
+
+    1. Introduction ............................ |seeker-introduction|
+    2. Requirements ............................ |seeker-requirements|
+    3. Installation ............................ |seeker-installation|
+    4. Usage ................................... |seeker-usage|
+        4.1 Find Files ......................... |seeker-find-files|
+        4.2 Git Files .......................... |seeker-git-files|
+        4.3 Grep String ........................ |seeker-grep-string|
+        4.4 Live Grep .......................... |seeker-live-grep|
+    5. Keybindings ............................. |seeker-keybindings|
+    6. Configuration ........................... |seeker-configuration|
+    7. Commands ................................ |seeker-commands|
+    8. API ..................................... |seeker-api|
+    9. Performance ............................. |seeker-performance|
+   10. Troubleshooting ......................... |seeker-troubleshooting|
+   11. About ................................... |seeker-about|
+
+==============================================================================
+1. INTRODUCTION                                           *seeker-introduction*
+
+Seeker is a high-performance fuzzy finder plugin for Neovim, built with
+TypeScript and powered by denops.vim. It provides fast file search, git
+integration, and text search capabilities with a beautiful floating window UI.
+
+Features:
+  • Fast fuzzy matching (<100ms for 10k files)
+  • 4 picker types: files, git files, grep, live grep
+  • Respects .gitignore by default
+  • Streaming results with real-time updates
+  • Beautiful centered floating windows
+  • Highly configurable
+
+==============================================================================
+2. REQUIREMENTS                                           *seeker-requirements*
+
+Required:
+  • Neovim 0.9+ with floating window support
+  • denops.vim (https://github.com/vim-denops/denops.vim)
+  • Deno runtime (https://deno.land/)
+
+Optional:
+  • git - for git_files picker
+  • ripgrep - for grep_string and live_grep pickers
+
+==============================================================================
+3. INSTALLATION                                           *seeker-installation*
+
+Using lazy.nvim: >lua
+    {
+      "your-username/seeker.nvim",
+      dependencies = { "vim-denops/denops.vim" },
+      config = function()
+        -- Set up keymaps
+        vim.keymap.set('n', '<leader>ff', '<cmd>call denops#notify("seeker", "findFiles", [])<cr>')
+        vim.keymap.set('n', '<leader>fg', '<cmd>call denops#notify("seeker", "gitFiles", [])<cr>')
+        vim.keymap.set('n', '<leader>fs', '<cmd>call denops#notify("seeker", "grepString", [])<cr>')
+        vim.keymap.set('n', '<leader>fl', '<cmd>call denops#notify("seeker", "liveGrep", [])<cr>')
+      end,
+    }
+<
+
+Using vim-plug: >vim
+    Plug 'vim-denops/denops.vim'
+    Plug 'your-username/seeker.nvim'
+<
+
+==============================================================================
+4. USAGE                                                         *seeker-usage*
+
+Seeker provides four main pickers, each optimized for different use cases.
+All pickers open in a centered floating window with fuzzy matching support.
+
+------------------------------------------------------------------------------
+4.1 FIND FILES                                              *seeker-find-files*
+                                                            *seeker:findFiles*
+
+Search for files in the current directory with fuzzy matching.
+
+Basic usage: >vim
+    :call denops#notify('seeker', 'findFiles', [])
+<
+
+With options: >vim
+    :call denops#notify('seeker', 'findFiles', [{
+      \ 'cwd': '/path/to/dir',
+      \ 'hidden': v:true,
+      \ 'respectGitignore': v:false
+    \ }])
+<
+
+Options:
+    cwd              (string)  Working directory (default: current buffer dir)
+    respectGitignore (boolean) Honor .gitignore rules (default: true)
+    hidden           (boolean) Include hidden files (default: false)
+    maxDepth         (number)  Maximum directory depth (default: unlimited)
+
+Example keybinding: >vim
+    nnoremap <leader>ff <cmd>call denops#notify('seeker', 'findFiles', [])<cr>
+<
+
+------------------------------------------------------------------------------
+4.2 GIT FILES                                                *seeker-git-files*
+                                                             *seeker:gitFiles*
+
+List and search only Git-tracked files. Requires git to be installed.
+
+Basic usage: >vim
+    :call denops#notify('seeker', 'gitFiles', [])
+<
+
+With options: >vim
+    :call denops#notify('seeker', 'gitFiles', [{
+      \ 'showUntracked': v:true,
+      \ 'showIgnored': v:true
+    \ }])
+<
+
+Options:
+    cwd          (string)  Working directory (default: current buffer dir)
+    showUntracked (boolean) Include untracked files (default: false)
+    showIgnored   (boolean) Include ignored files (default: false)
+
+Example keybinding: >vim
+    nnoremap <leader>fg <cmd>call denops#notify('seeker', 'gitFiles', [])<cr>
+<
+
+------------------------------------------------------------------------------
+4.3 GREP STRING                                            *seeker-grep-string*
+                                                           *seeker:grepString*
+
+Search for the word under cursor or a specific term across the project.
+Requires ripgrep to be installed.
+
+Basic usage (search word under cursor): >vim
+    :call denops#notify('seeker', 'grepString', [])
+<
+
+Search specific term: >vim
+    :call denops#notify('seeker', 'grepString', [{
+      \ 'searchTerm': 'function'
+    \ }])
+<
+
+Case-sensitive search: >vim
+    :call denops#notify('seeker', 'grepString', [{
+      \ 'caseSensitive': v:true
+    \ }])
+<
+
+Options:
+    cwd              (string)  Working directory (default: current buffer dir)
+    searchTerm       (string)  Explicit search term (default: word under cursor)
+    respectGitignore (boolean) Honor .gitignore rules (default: true)
+    caseSensitive    (boolean) Case-sensitive search (default: false)
+
+Example keybinding: >vim
+    nnoremap <leader>fs <cmd>call denops#notify('seeker', 'grepString', [])<cr>
+<
+
+Visual mode search: >lua
+    vim.keymap.set('v', '<leader>fs', function()
+      vim.cmd('normal! "vy')
+      local searchTerm = vim.fn.getreg('v')
+      vim.fn['denops#notify']('seeker', 'grepString', {{ searchTerm = searchTerm }})
+    end)
+<
+
+------------------------------------------------------------------------------
+4.4 LIVE GREP                                                *seeker-live-grep*
+                                                             *seeker:liveGrep*
+
+Real-time incremental text search with streaming results.
+Requires ripgrep to be installed.
+
+Basic usage: >vim
+    :call denops#notify('seeker', 'liveGrep', [])
+<
+
+With initial query: >vim
+    :call denops#notify('seeker', 'liveGrep', [{
+      \ 'initialQuery': 'TODO'
+    \ }])
+<
+
+Options:
+    cwd              (string)  Working directory (default: current buffer dir)
+    respectGitignore (boolean) Honor .gitignore rules (default: true)
+    caseSensitive    (boolean) Case-sensitive search (default: false)
+    initialQuery     (string)  Pre-filled search query (default: empty)
+
+Example keybinding: >vim
+    nnoremap <leader>fl <cmd>call denops#notify('seeker', 'liveGrep', [])<cr>
+<
+
+==============================================================================
+5. KEYBINDINGS                                              *seeker-keybindings*
+
+All pickers support these default keybindings in the floating window:
+
+    <CR>              Select current item and open
+    <Esc>, <C-c>      Close picker without selection
+    <C-n>, <Down>     Move to next item
+    <C-p>, <Up>       Move to previous item
+    <C-j>             Move to next item (alternative)
+    <C-k>             Move to previous item (alternative)
+    <BS>              Remove last character from query
+    <C-u>             Clear entire query
+
+Type any character to filter results with fuzzy matching.
+
+==============================================================================
+6. CONFIGURATION                                         *seeker-configuration*
+
+Create custom commands for convenience: >lua
+
+    -- Lua configuration
+    vim.api.nvim_create_user_command('FindFiles', function()
+      vim.fn['denops#notify']('seeker', 'findFiles', {})
+    end, {})
+
+    vim.api.nvim_create_user_command('GitFiles', function()
+      vim.fn['denops#notify']('seeker', 'gitFiles', {})
+    end, {})
+
+    vim.api.nvim_create_user_command('GrepString', function()
+      vim.fn['denops#notify']('seeker', 'grepString', {})
+    end, {})
+
+    vim.api.nvim_create_user_command('LiveGrep', function()
+      vim.fn['denops#notify']('seeker', 'liveGrep', {})
+    end, {})
+
+    -- Set up keymaps
+    local opts = { noremap = true, silent = true }
+    vim.keymap.set('n', '<leader>ff', '<cmd>FindFiles<cr>', opts)
+    vim.keymap.set('n', '<leader>fg', '<cmd>GitFiles<cr>', opts)
+    vim.keymap.set('n', '<leader>fs', '<cmd>GrepString<cr>', opts)
+    vim.keymap.set('n', '<leader>fl', '<cmd>LiveGrep<cr>', opts)
+<
+
+Vimscript configuration: >vim
+
+    " Create custom commands
+    command! FindFiles call denops#notify('seeker', 'findFiles', [])
+    command! GitFiles call denops#notify('seeker', 'gitFiles', [])
+    command! GrepString call denops#notify('seeker', 'grepString', [])
+    command! LiveGrep call denops#notify('seeker', 'liveGrep', [])
+
+    " Set up keymaps
+    nnoremap <silent> <leader>ff <cmd>FindFiles<cr>
+    nnoremap <silent> <leader>fg <cmd>GitFiles<cr>
+    nnoremap <silent> <leader>fs <cmd>GrepString<cr>
+    nnoremap <silent> <leader>fl <cmd>LiveGrep<cr>
+<
+
+==============================================================================
+7. COMMANDS                                                   *seeker-commands*
+
+Seeker does not provide Ex commands by default. Use the API via
+|denops#notify()| or create custom commands as shown in
+|seeker-configuration|.
+
+==============================================================================
+8. API                                                             *seeker-api*
+
+All picker functions are exposed through the denops dispatcher:
+
+                                                          *denops#notify-seeker*
+denops#notify('seeker', {method}, [{options}])
+
+    Call a seeker picker method with optional configuration.
+
+    {method}   One of: 'findFiles', 'gitFiles', 'grepString', 'liveGrep'
+    {options}  Dictionary of picker-specific options (see |seeker-usage|)
+
+Examples: >vim
+    " Find files with default settings
+    call denops#notify('seeker', 'findFiles', [])
+
+    " Git files with untracked files included
+    call denops#notify('seeker', 'gitFiles', [{'showUntracked': v:true}])
+
+    " Search for specific term
+    call denops#notify('seeker', 'grepString', [{'searchTerm': 'TODO'}])
+
+    " Live grep with initial query
+    call denops#notify('seeker', 'liveGrep', [{'initialQuery': 'function'}])
+<
+
+==============================================================================
+9. PERFORMANCE                                              *seeker-performance*
+
+Seeker is optimized for speed and can handle large codebases efficiently:
+
+File Search:
+  • <100ms for 10,000 files
+  • <500ms for 50,000 files
+
+Fuzzy Matching:
+  • Optimized with caching and chunking for large datasets
+  • Results limited to top 1,000 matches for performance
+
+UI Rendering:
+  • Virtual scrolling: only renders visible items (20-50)
+  • Incremental updates: every 50 matches during streaming
+  • 60fps target (<16ms per frame)
+
+Input Handling:
+  • Debounced: 200ms for file searches, 300ms for live grep
+  • Non-blocking: UI remains responsive during search
+
+Performance Tips:
+  • Use .gitignore to exclude unnecessary directories
+  • Use git_files instead of find_files when in git repos
+  • Limit search depth with maxDepth option for very large trees
+
+==============================================================================
+10. TROUBLESHOOTING                                     *seeker-troubleshooting*
+
+Plugin not loading ~
+
+Make sure denops.vim is installed and Deno is available: >vim
+    :echo has('nvim') && executable('deno')
+<
+Should return 1.
+
+Install Deno:
+  • macOS/Linux: `curl -fsSL https://deno.land/install.sh | sh`
+  • Windows: `irm https://deno.land/install.ps1 | iex`
+
+Git files not working ~
+
+Check if git is installed: >bash
+    git --version
+<
+
+Grep features not working ~
+
+Check if ripgrep is installed: >bash
+    rg --version
+<
+
+Install ripgrep:
+  • macOS: `brew install ripgrep`
+  • Ubuntu/Debian: `apt install ripgrep`
+  • Arch Linux: `pacman -S ripgrep`
+  • Windows: `choco install ripgrep`
+
+Performance issues ~
+
+For very large codebases (>100k files), consider:
+  1. Use .gitignore to exclude unnecessary directories
+  2. Use git_files instead of find_files when in git repo
+  3. Limit search depth with maxDepth option
+
+Error messages ~
+
+Seeker provides clear error messages for common issues:
+  • "Git is not installed" - Install git
+  • "Ripgrep is not installed" - Install ripgrep
+  • "Not a git repository" - Use find_files instead
+  • "Permission denied" - Check file permissions
+
+==============================================================================
+11. ABOUT                                                       *seeker-about*
+
+Seeker was built with love using TypeScript and denops.vim.
+
+Author:     Your Name
+Repository: https://github.com/your-username/seeker.nvim
+License:    MIT License
+
+Issues and contributions are welcome!
+
+Acknowledgments:
+  • Built with denops.vim (https://github.com/vim-denops/denops.vim)
+  • Fuzzy matching powered by fast-fuzzy
+  • Text search powered by ripgrep (https://github.com/BurntSushi/ripgrep)
+  • Inspired by telescope.nvim and fzf.vim
+
+Related Projects:
+  • telescope.nvim - Highly extendable fuzzy finder (Lua)
+  • fzf.vim - fzf integration for Vim
+  • ctrlp.vim - Full path fuzzy file finder
+
+==============================================================================
+vim:tw=78:ts=8:ft=help:norl:

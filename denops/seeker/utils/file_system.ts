@@ -28,6 +28,7 @@ export class GitIgnoreFilter {
 
   constructor(_cwd: string) {
     // Call the default export as a function
+    // deno-lint-ignore no-explicit-any
     this.ig = (ignoreModule as any).default() as IgnoreInstance;
   }
 
