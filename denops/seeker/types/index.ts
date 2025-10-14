@@ -357,3 +357,70 @@ export interface CommandOptions {
   /** Environment variables */
   env?: Record<string, string>;
 }
+
+/**
+ * Prompt buffer instance
+ */
+export interface PromptBuffer {
+  /** Buffer ID */
+  bufferId: number;
+  /** Attach ID from nvim_buf_attach */
+  attachId?: number;
+  /** Current query text */
+  query: string;
+  /** Active status */
+  active: boolean;
+}
+
+/**
+ * Options for creating a prompt buffer
+ */
+export interface PromptBufferOptions {
+  /** Prompt symbol (default: "> ") */
+  prompt?: string;
+  /** Initial query text */
+  initialQuery?: string;
+  /** Callback for query changes */
+  onQueryChange?: (query: string) => void | Promise<void>;
+  /** Callback for Enter key press */
+  onSubmit?: (query: string) => void | Promise<void>;
+  /** Debounce delay in milliseconds (default: 200) */
+  debounceMs?: number;
+}
+
+/**
+ * Callbacks for prompt buffer events
+ */
+export interface PromptBufferCallbacks {
+  /** Called when query text changes */
+  onQueryChange?: (query: string) => void | Promise<void>;
+  /** Called when Enter is pressed */
+  onSubmit?: (query: string) => void | Promise<void>;
+  /** Called when buffer is detached */
+  onDetach?: () => void | Promise<void>;
+}
+
+/**
+ * Options for nvim_buf_attach
+ */
+export interface BufferAttachOptions {
+  /** Send buffer updates */
+  send_buffer?: boolean;
+  /** Preview updates (for remote UI) */
+  preview?: boolean;
+  /** Callback for line changes */
+  on_lines?: (
+    bufnr: number,
+    changedtick: number,
+    firstline: number,
+    lastline: number,
+    linedata: string[],
+    more: boolean
+  ) => boolean | void;
+  /** Callback for buffer detach */
+  on_detach?: (bufnr: number) => void;
+  /** Callback for buffer reload */
+  on_reload?: (bufnr: number) => void;
+  /** Callback for character changes */
+  on_changedtick?: (bufnr: number, changedtick: number) => void;
+}

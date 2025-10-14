@@ -10,12 +10,11 @@
 
 import type { Denops } from "jsr:@denops/std@^7.0.0";
 import { join } from "jsr:@std/path@^1.0.0";
-import type { FileItem, FindFilesOptions } from "../types/index.ts";
+import type { FileItem, FindFilesOptions, PromptBuffer } from "../types/index.ts";
 import { discoverFiles } from "../utils/file_system.ts";
 import { fuzzyMatchFileItems } from "../fuzzy/matcher.ts";
 import { sortFileItemsByScore } from "../fuzzy/scorer.ts";
 import {
-  createCenteredFloatingWindow,
   closeFloatingWindow,
   setBufferLines,
   type FloatingWindow,
@@ -30,6 +29,11 @@ import {
   type InputHandler,
 } from "../ui/input_handler.ts";
 import { createStatusLine } from "../ui/renderer.ts";
+import {
+  createPromptBuffer,
+  closePromptBuffer,
+  getPromptText,
+} from "../ui/prompt_buffer.ts";
 
 /**
  * Find files picker state
@@ -39,6 +43,8 @@ interface FindFilesPickerState {
   denops: Denops;
   /** Floating window */
   window: FloatingWindow | null;
+  /** Prompt buffer for interactive input */
+  promptBuffer: PromptBuffer | null;
   /** All discovered files */
   allFiles: FileItem[];
   /** Virtual scroller */
@@ -61,6 +67,7 @@ export class FindFilesPicker {
     this.state = {
       denops,
       window: null,
+      promptBuffer: null,
       allFiles: [],
       scroller: null,
       inputHandler: null,
@@ -108,6 +115,12 @@ export class FindFilesPicker {
 
     this.state.active = false;
 
+    // Close prompt buffer first
+    if (this.state.promptBuffer) {
+      await closePromptBuffer(this.state.denops, this.state.promptBuffer);
+      this.state.promptBuffer = null;
+    }
+
     // Close window
     if (this.state.window) {
       await closeFloatingWindow(this.state.denops, this.state.window);
@@ -141,25 +154,65 @@ export class FindFilesPicker {
    * Creates UI components
    */
   private async createUI(): Promise<void> {
-    // Create floating window
-    this.state.window = await createCenteredFloatingWindow(
-      this.state.denops,
-      0.8, // 80% width
-      0.6, // 60% height
-      "rounded",
-      "Find Files",
-    );
+    // Create prompt buffer for interactive input
+    this.state.promptBuffer = await createPromptBuffer(this.state.denops, {
+      prompt: "> ",
+      onQueryChange: (query) => this.handleQueryChange(query),
+      debounceMs: 200,
+    });
+
+    // Create floating window with prompt buffer
+    const editorWidth = await this.state.denops.call("winwidth", 0) as number;
+    const editorHeight = await this.state.denops.call("winheight", 0) as number;
+
+    const width = Math.floor(editorWidth * 0.8);
+    const height = Math.floor(editorHeight * 0.6);
+    const row = Math.floor((editorHeight - height) / 2);
+    const col = Math.floor((editorWidth - width) / 2);
+
+    // Create window with prompt buffer
+    const windowId = await this.state.denops.call("nvim_open_win",
+      this.state.promptBuffer.bufferId,
+      true, // Enter the window
+      {
+        relative: "editor",
+        width,
+        height,
+        row,
+        col,
+        style: "minimal",
+        border: "rounded",
+        title: " Find Files ",
+        title_pos: "center",
+      }
+    ) as number;
+
+    this.state.window = {
+      windowId,
+      bufferId: this.state.promptBuffer.bufferId,
+      config: {
+        width,
+        height,
+        row,
+        col,
+        border: "rounded",
+        title: " Find Files ",
+      },
+    };
 
     // Create virtual scroller
     const viewportSize = calculateViewportSize(
-      this.state.window.config.height,
+      height,
       2, // Reserve 2 lines for prompt and status
     );
 
     this.state.scroller = createVirtualScroller<FileItem>(viewportSize);
     this.state.scroller.setItems(this.state.allFiles);
 
-    // Create input handler
+    // Set up key mappings for navigation
+    await this.setupKeyMappings();
+
+    // Create input handler (for compatibility, but main input via prompt buffer)
     this.state.inputHandler = createInputHandler({
       onQueryChange: (query) => this.handleQueryChange(query),
       onSelect: () => this.handleSelect(),
@@ -168,6 +221,58 @@ export class FindFilesPicker {
     });
 
     this.state.inputHandler.activate();
+
+    // Enter insert mode to start typing
+    await this.state.denops.cmd("startinsert");
+  }
+
+  /**
+   * Sets up key mappings for picker
+   */
+  private async setupKeyMappings(): Promise<void> {
+    if (!this.state.promptBuffer) return;
+
+    const bufnr = this.state.promptBuffer.bufferId;
+
+    // Navigation: Ctrl-n (next)
+    await this.state.denops.call("nvim_buf_set_keymap", bufnr, "i", "<C-n>",
+      "", {
+        noremap: true,
+        silent: true,
+        callback: async () => {
+          await this.handleNavigate("next");
+        },
+      });
+
+    // Navigation: Ctrl-p (previous)
+    await this.state.denops.call("nvim_buf_set_keymap", bufnr, "i", "<C-p>",
+      "", {
+        noremap: true,
+        silent: true,
+        callback: async () => {
+          await this.handleNavigate("previous");
+        },
+      });
+
+    // Select: Enter
+    await this.state.denops.call("nvim_buf_set_keymap", bufnr, "i", "<CR>",
+      "", {
+        noremap: true,
+        silent: true,
+        callback: async () => {
+          await this.handleSelect();
+        },
+      });
+
+    // Cancel: Escape
+    await this.state.denops.call("nvim_buf_set_keymap", bufnr, "i", "<Esc>",
+      "", {
+        noremap: true,
+        silent: true,
+        callback: async () => {
+          await this.handleCancel();
+        },
+      });
   }
 
   /**
@@ -247,18 +352,17 @@ export class FindFilesPicker {
    * Renders picker UI
    */
   private async render(): Promise<void> {
-    if (!this.state.window || !this.state.scroller || !this.state.inputHandler) {
+    if (!this.state.window || !this.state.scroller || !this.state.promptBuffer) {
       return;
     }
+
+    // Get current query from prompt buffer
+    const query = await getPromptText(this.state.denops, this.state.promptBuffer.bufferId);
 
     // Render viewport
     const lines = this.state.scroller.renderViewport({
       maxWidth: this.state.window.config.width - 4,
     });
-
-    // Add prompt line
-    const query = this.state.inputHandler.getQuery();
-    const promptLine = `> ${query}`;
 
     // Add status line
     const scrollInfo = this.state.scroller.getScrollInfo();
@@ -268,14 +372,45 @@ export class FindFilesPicker {
       query,
     );
 
-    // Combine all lines
-    const allLines = [promptLine, ...lines, "", statusLine];
+    // Get current prompt line
+    const currentLines = await this.state.denops.call(
+      "nvim_buf_get_lines",
+      this.state.promptBuffer.bufferId,
+      0,
+      1,
+      false
+    ) as string[];
+    const promptLine = currentLines[0] || "> ";
 
-    // Update buffer
+    // Combine: results + empty line + status + prompt line
+    // Prompt buffer shows prompt at bottom, so we put results above
+    const allLines = [...lines, "", statusLine, promptLine];
+
+    // Update buffer (make it modifiable temporarily)
+    await this.state.denops.call("nvim_buf_set_option",
+      this.state.promptBuffer.bufferId,
+      "modifiable",
+      true
+    );
+
     await setBufferLines(
       this.state.denops,
       this.state.window.bufferId,
       allLines,
+    );
+
+    // Keep prompt buffer modifiable for user input
+    await this.state.denops.call("nvim_buf_set_option",
+      this.state.promptBuffer.bufferId,
+      "modifiable",
+      true
+    );
+
+    // Move cursor to prompt line (last line)
+    const lineCount = allLines.length;
+    await this.state.denops.call("nvim_win_set_cursor",
+      this.state.window.windowId,
+      [lineCount, promptLine.length]
     );
   }
 
