@@ -327,19 +327,21 @@ This task list implements a Neovim fuzzy finder plugin with 4 pickers (find_file
 
 ### Denops Entry Point
 
-- [ ] **T035** Implement denops main entry point
+- [x] **T035** Implement denops main entry point
   - **Path**: `denops/seeker/main.ts`
   - **Description**: Create denops plugin entry point, register dispatcher methods for all 4 pickers
   - **Acceptance**: All pickers invocable via denops#notify('seeker', 'methodName', [])
   - **Dependencies**: T031, T032, T033, T034
   - **Time**: 1.5 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T036** Implement error handling and logging
+- [x] **T036** Implement error handling and logging
   - **Path**: `denops/seeker/utils/error_handler.ts`
   - **Description**: Centralized error handling, display errors to user via Neovim messages
   - **Acceptance**: Errors displayed clearly, logged for debugging
   - **Dependencies**: T035
   - **Time**: 1 hour
+  - **Status**: ✅ Complete
 
 ---
 
