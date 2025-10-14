@@ -16,7 +16,6 @@ import { fuzzyMatchFileItems } from "../fuzzy/matcher.ts";
 import { sortFileItemsByScore } from "../fuzzy/scorer.ts";
 import {
   closeFloatingWindow,
-  setBufferLines,
   type FloatingWindow,
 } from "../ui/floating_window.ts";
 import {
@@ -375,45 +374,48 @@ export class FindFilesPicker {
       query,
     );
 
-    // Get current prompt line
+    // Get current input line (with prompt and query)
     const currentLines = await this.state.denops.call(
       "nvim_buf_get_lines",
       this.state.promptBuffer.bufferId,
-      0,
-      1,
-      false
+      -1,
+      -1,
+      true
     ) as string[];
     const promptLine = currentLines[0] || "> ";
 
-    // Combine: results + empty line + status + prompt line
-    // Prompt buffer shows prompt at bottom, so we put results above
+    // Combine: results + empty line + status + input line
     const allLines = [...lines, "", statusLine, promptLine];
 
-    // Update buffer (make it modifiable temporarily)
+    // Update buffer (and keep it modifiable for user input)
     await this.state.denops.call("nvim_buf_set_option",
-      this.state.promptBuffer.bufferId,
+      this.state.window.bufferId,
       "modifiable",
       true
     );
 
-    await setBufferLines(
-      this.state.denops,
+    await this.state.denops.call(
+      "nvim_buf_set_lines",
       this.state.window.bufferId,
+      0,
+      -1,
+      false,
       allLines,
     );
 
-    // Keep prompt buffer modifiable for user input
+    // Keep buffer modifiable for user input on last line
     await this.state.denops.call("nvim_buf_set_option",
-      this.state.promptBuffer.bufferId,
+      this.state.window.bufferId,
       "modifiable",
       true
     );
 
-    // Move cursor to prompt line (last line)
+    // Move cursor to end of input line (last line)
     const lineCount = allLines.length;
+    const colPosition = promptLine.length;
     await this.state.denops.call("nvim_win_set_cursor",
       this.state.window.windowId,
-      [lineCount, promptLine.length]
+      [lineCount, colPosition]
     );
   }
 

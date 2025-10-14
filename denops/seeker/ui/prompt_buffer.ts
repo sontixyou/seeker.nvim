@@ -1,9 +1,9 @@
 /**
  * Prompt Buffer Implementation
  *
- * Provides interactive prompt buffer functionality for fuzzy picker:
- * - Creates Neovim prompt buffer (buftype=prompt)
- * - Monitors user input with nvim_buf_attach
+ * Provides interactive input buffer functionality for fuzzy picker:
+ * - Creates regular Neovim buffer with last line as input
+ * - Monitors user input with TextChangedI autocmd
  * - Debounces query changes for performance
  * - Handles Enter key submission
  * - Manages buffer lifecycle and cleanup
@@ -22,6 +22,12 @@ import { logDebug } from "../utils/error_handler.ts";
  * Key: bufferId, Value: debounced callback function
  */
 const promptBufferCallbacks = new Map<number, (query: string) => void>();
+
+/**
+ * Global map to store prompt prefixes
+ * Key: bufferId, Value: prompt prefix (e.g., "> ")
+ */
+const promptPrefixes = new Map<number, string>();
 
 /**
  * Handler for prompt buffer text changes
@@ -48,7 +54,10 @@ export async function handlePromptBufferChanged(
 }
 
 /**
- * Creates a prompt buffer for interactive input
+ * Creates a buffer for interactive input
+ *
+ * Uses a regular buffer with the last line as the input line.
+ * Results are displayed above the input line.
  *
  * @param denops - Denops instance
  * @param options - Prompt buffer options
@@ -76,7 +85,7 @@ export async function createPromptBuffer(
     prompt = "> ",
     initialQuery = "",
     onQueryChange,
-    onSubmit,
+    // onSubmit is not used yet - will be handled via key mapping
     debounceMs = 200,
   } = options;
 
@@ -89,26 +98,23 @@ export async function createPromptBuffer(
     throw new Error("Failed to create prompt buffer");
   }
 
-  // Set buffer options
-  await denops.call("nvim_buf_set_option", bufferId, "buftype", "prompt");
+  // Set buffer options (use regular buffer, not prompt buffer)
+  await denops.call("nvim_buf_set_option", bufferId, "buftype", "nofile");
   await denops.call("nvim_buf_set_option", bufferId, "modifiable", true);
   await denops.call("nvim_buf_set_option", bufferId, "bufhidden", "wipe");
   await denops.call("nvim_buf_set_option", bufferId, "swapfile", false);
+  await denops.call("nvim_buf_set_option", bufferId, "buflisted", false);
 
-  // Set prompt symbol
-  await denops.call("prompt_setprompt", bufferId, prompt);
-
-  // Set initial query if provided
-  if (initialQuery) {
-    await denops.call(
-      "nvim_buf_set_lines",
-      bufferId,
-      0,
-      -1,
-      false,
-      [initialQuery],
-    );
-  }
+  // Initialize buffer with empty lines and input line
+  const initialLine = prompt + initialQuery;
+  await denops.call(
+    "nvim_buf_set_lines",
+    bufferId,
+    0,
+    -1,
+    false,
+    [initialLine],
+  );
 
   // Create debounced query change handler
   const debouncedOnQueryChange = onQueryChange
@@ -124,15 +130,7 @@ export async function createPromptBuffer(
       }, debounceMs)
     : null;
 
-  // Set up prompt callback for Enter key
-  if (onSubmit) {
-    // Note: prompt_setcallback expects a Vim function name
-    // We'll use a different approach with key mapping instead
-    logDebug("onSubmit callback will be handled via key mapping");
-  }
-
-  // Set up autocmd to monitor buffer changes instead of nvim_buf_attach
-  // (nvim_buf_attach only accepts Lua callbacks, not JS/TS callbacks)
+  // Set up autocmd to monitor buffer changes
   if (debouncedOnQueryChange) {
     const augroup = `seeker_prompt_${bufferId}`;
 
@@ -158,6 +156,11 @@ export async function createPromptBuffer(
     }
   }
 
+  // Store the prompt prefix so we can extract the query later
+  if (!promptPrefixes.has(bufferId)) {
+    promptPrefixes.set(bufferId, prompt);
+  }
+
   logDebug("Prompt buffer created:", { bufferId });
 
   return {
@@ -170,7 +173,7 @@ export async function createPromptBuffer(
 /**
  * Gets the current query text from prompt buffer
  *
- * Extracts text after the prompt symbol
+ * Extracts the user's input from the last line, removing the prompt prefix.
  *
  * @param denops - Denops instance
  * @param bufferId - Buffer ID
@@ -194,18 +197,16 @@ export async function getPromptText(
       return "";
     }
 
-    // The prompt buffer only has one editable line
-    // Remove the prompt prefix (e.g., "> ")
-    const line = lines[0] || "";
+    // Get the last line (input line)
+    const lastLine = lines[lines.length - 1] || "";
 
-    // Find where prompt ends (usually after "> ")
-    // For simplicity, we assume prompt is "X " format
-    const promptMatch = line.match(/^(.+?\s)/);
-    if (promptMatch) {
-      return line.substring(promptMatch[0].length);
+    // Remove the prompt prefix
+    const prompt = promptPrefixes.get(bufferId) || "> ";
+    if (lastLine.startsWith(prompt)) {
+      return lastLine.substring(prompt.length);
     }
 
-    return line;
+    return lastLine;
   } catch (error) {
     logDebug("Error getting prompt text:", error);
     return "";
@@ -213,7 +214,9 @@ export async function getPromptText(
 }
 
 /**
- * Sets the query text in prompt buffer
+ * Sets the query text in the last line (input line)
+ *
+ * Replaces the last line with prompt prefix + query.
  *
  * @param denops - Denops instance
  * @param bufferId - Buffer ID
@@ -225,7 +228,7 @@ export async function setPromptText(
   query: string,
 ): Promise<void> {
   try {
-    // Get current prompt symbol
+    // Get all lines
     const lines = await denops.call(
       "nvim_buf_get_lines",
       bufferId,
@@ -234,18 +237,20 @@ export async function setPromptText(
       false,
     ) as string[];
 
-    const currentLine = lines[0] || "";
-    const promptMatch = currentLine.match(/^(.+?\s)/);
-    const prompt = promptMatch ? promptMatch[0] : "> ";
+    // Get prompt prefix
+    const prompt = promptPrefixes.get(bufferId) || "> ";
 
-    // Set new line with prompt + query
+    // Replace last line with prompt + query
+    const lastLineIndex = Math.max(0, lines.length - 1);
+    lines[lastLineIndex] = prompt + query;
+
     await denops.call(
       "nvim_buf_set_lines",
       bufferId,
       0,
       -1,
       false,
-      [prompt + query],
+      lines,
     );
 
     logDebug("Set prompt text:", query);
@@ -271,8 +276,9 @@ export async function closePromptBuffer(
   logDebug("Closing prompt buffer:", promptBuffer.bufferId);
 
   try {
-    // Remove callback from global map
+    // Remove callback and prompt prefix from global maps
     promptBufferCallbacks.delete(promptBuffer.bufferId);
+    promptPrefixes.delete(promptBuffer.bufferId);
 
     // Delete buffer (this will also trigger BufDelete autocmd cleanup)
     const bufExists = await denops.call(
