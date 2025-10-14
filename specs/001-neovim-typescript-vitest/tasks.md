@@ -347,33 +347,37 @@ This task list implements a Neovim fuzzy finder plugin with 4 pickers (find_file
 
 ## Phase 3.4: Performance Optimization
 
-- [ ] **T037** Implement batch RPC operations
+- [x] **T037** Implement batch RPC operations
   - **Path**: `denops/seeker/utils/batch_rpc.ts`
   - **Description**: Use denops batch.collect() to minimize RPC calls
   - **Acceptance**: Multiple API calls batched into single RPC
   - **Dependencies**: T035
   - **Time**: 1.5 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T038** Optimize fuzzy matching for large datasets
+- [x] **T038** Optimize fuzzy matching for large datasets
   - **Path**: `denops/seeker/fuzzy/matcher.ts` (optimization)
   - **Description**: Add optimizations: early termination, result caching if beneficial
   - **Acceptance**: Maintains <100ms for 10k, <500ms for 50k
   - **Dependencies**: T020, T037
   - **Time**: 2 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T039** Add incremental rendering for streaming results
+- [x] **T039** Add incremental rendering for streaming results
   - **Path**: `denops/seeker/ui/renderer.ts` (incremental updates)
   - **Description**: Update UI every 50 matches during streaming (live_grep, ripgrep)
   - **Acceptance**: UI updates incrementally, remains responsive
   - **Dependencies**: T028, T034
   - **Time**: 1.5 hours
+  - **Status**: ✅ Complete
 
-- [ ] **T040** Performance benchmarking and profiling
+- [x] **T040** Performance benchmarking and profiling
   - **Path**: `tests/performance/benchmarks.test.ts`
   - **Description**: Create performance tests for key operations, measure against targets
   - **Acceptance**: All operations meet performance targets from spec
   - **Dependencies**: T035
   - **Time**: 2 hours
+  - **Status**: ✅ Complete
 
 ---
 

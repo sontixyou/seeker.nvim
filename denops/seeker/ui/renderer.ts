@@ -338,3 +338,307 @@ export function renderErrorState(error: string, width: number): string[] {
   lines.push(centerText(error, width));
   return lines;
 }
+
+/**
+ * Incremental Renderer
+ *
+ * Provides incremental rendering for streaming results.
+ * Updates UI every N items to maintain responsiveness during large result sets.
+ *
+ * Performance characteristics:
+ * - Batches buffer updates to minimize RPC overhead
+ * - Configurable update threshold (default: 50 items)
+ * - Non-blocking: doesn't wait for render completion
+ * - Debounced: prevents excessive updates
+ */
+export class IncrementalRenderer<T extends FileItem | SearchResult> {
+  private readonly denops: Denops;
+  private readonly bufferId: number;
+  private readonly updateThreshold: number;
+  private readonly renderOptions: RenderOptions;
+  private accumulatedItems: T[] = [];
+  private lastRenderCount = 0;
+  private rendering = false;
+  private pendingRender = false;
+
+  constructor(
+    denops: Denops,
+    bufferId: number,
+    options: {
+      updateThreshold?: number;
+      renderOptions?: RenderOptions;
+    } = {},
+  ) {
+    this.denops = denops;
+    this.bufferId = bufferId;
+    this.updateThreshold = options.updateThreshold || 50;
+    this.renderOptions = options.renderOptions || {};
+  }
+
+  /**
+   * Adds items and potentially triggers a render
+   *
+   * @param items - Items to add
+   * @param force - Force render even if threshold not reached
+   */
+  async addItems(items: T[], force = false): Promise<void> {
+    this.accumulatedItems.push(...items);
+
+    const newItemCount = this.accumulatedItems.length - this.lastRenderCount;
+
+    // Check if we should render
+    if (force || newItemCount >= this.updateThreshold) {
+      await this.render();
+    }
+  }
+
+  /**
+   * Adds a single item
+   *
+   * @param item - Item to add
+   */
+  async addItem(item: T): Promise<void> {
+    await this.addItems([item]);
+  }
+
+  /**
+   * Renders accumulated items to buffer
+   *
+   * Uses non-blocking rendering to maintain responsiveness
+   */
+  async render(): Promise<void> {
+    // If already rendering, mark that another render is pending
+    if (this.rendering) {
+      this.pendingRender = true;
+      return;
+    }
+
+    this.rendering = true;
+
+    try {
+      // Render based on item type
+      let lines: string[];
+      if (this.accumulatedItems.length === 0) {
+        lines = [];
+      } else if (this.isSearchResult(this.accumulatedItems[0])) {
+        lines = renderSearchResults(
+          this.accumulatedItems as SearchResult[],
+          this.renderOptions,
+        );
+      } else {
+        lines = renderFileItems(
+          this.accumulatedItems as FileItem[],
+          this.renderOptions,
+        );
+      }
+
+      // Update buffer
+      await batch(this.denops, async (denops) => {
+        await denops.call("nvim_buf_set_option", this.bufferId, "modifiable", true);
+        await denops.call(
+          "nvim_buf_set_lines",
+          this.bufferId,
+          0,
+          -1,
+          false,
+          lines,
+        );
+        await denops.call("nvim_buf_set_option", this.bufferId, "modifiable", false);
+      });
+
+      this.lastRenderCount = this.accumulatedItems.length;
+    } finally {
+      this.rendering = false;
+
+      // If another render was requested while we were rendering, do it now
+      if (this.pendingRender) {
+        this.pendingRender = false;
+        // Schedule next render asynchronously
+        queueMicrotask(() => {
+          void this.render();
+        });
+      }
+    }
+  }
+
+  /**
+   * Forces immediate render of all accumulated items
+   */
+  async flush(): Promise<void> {
+    await this.render();
+  }
+
+  /**
+   * Clears all accumulated items
+   */
+  clear(): void {
+    this.accumulatedItems = [];
+    this.lastRenderCount = 0;
+  }
+
+  /**
+   * Gets current item count
+   */
+  getItemCount(): number {
+    return this.accumulatedItems.length;
+  }
+
+  /**
+   * Gets all accumulated items
+   */
+  getItems(): T[] {
+    return this.accumulatedItems;
+  }
+
+  /**
+   * Type guard to check if item is SearchResult
+   */
+  private isSearchResult(item: FileItem | SearchResult): item is SearchResult {
+    return "lineNumber" in item && "lineText" in item;
+  }
+}
+
+/**
+ * Creates an incremental renderer for FileItems
+ *
+ * @param denops - Denops instance
+ * @param bufferId - Buffer ID
+ * @param options - Renderer options
+ * @returns IncrementalRenderer instance
+ */
+export function createFileItemRenderer(
+  denops: Denops,
+  bufferId: number,
+  options: {
+    updateThreshold?: number;
+    renderOptions?: RenderOptions;
+  } = {},
+): IncrementalRenderer<FileItem> {
+  return new IncrementalRenderer<FileItem>(denops, bufferId, options);
+}
+
+/**
+ * Creates an incremental renderer for SearchResults
+ *
+ * @param denops - Denops instance
+ * @param bufferId - Buffer ID
+ * @param options - Renderer options
+ * @returns IncrementalRenderer instance
+ */
+export function createSearchResultRenderer(
+  denops: Denops,
+  bufferId: number,
+  options: {
+    updateThreshold?: number;
+    renderOptions?: RenderOptions;
+  } = {},
+): IncrementalRenderer<SearchResult> {
+  return new IncrementalRenderer<SearchResult>(denops, bufferId, options);
+}
+
+/**
+ * Streaming renderer that updates buffer as items arrive
+ *
+ * Use this for live grep and other streaming operations where
+ * results arrive over time and you want to show progress.
+ *
+ * @example
+ * const renderer = new StreamingRenderer(denops, bufferId);
+ * renderer.start();
+ *
+ * // As results arrive:
+ * renderer.addResult(result1);
+ * renderer.addResult(result2);
+ * // ...
+ *
+ * // When done:
+ * await renderer.finish();
+ */
+export class StreamingRenderer<T extends FileItem | SearchResult> {
+  private readonly renderer: IncrementalRenderer<T>;
+  private started = false;
+  private finished = false;
+
+  constructor(
+    denops: Denops,
+    bufferId: number,
+    options: {
+      updateThreshold?: number;
+      renderOptions?: RenderOptions;
+    } = {},
+  ) {
+    this.renderer = new IncrementalRenderer<T>(denops, bufferId, {
+      updateThreshold: options.updateThreshold || 50,
+      renderOptions: options.renderOptions,
+    });
+  }
+
+  /**
+   * Starts streaming (clears existing content)
+   */
+  start(): void {
+    if (this.started) {
+      throw new Error("StreamingRenderer already started");
+    }
+    this.started = true;
+    this.renderer.clear();
+  }
+
+  /**
+   * Adds a result to the stream
+   *
+   * @param item - Item to add
+   */
+  async addResult(item: T): Promise<void> {
+    if (!this.started) {
+      throw new Error("StreamingRenderer not started");
+    }
+    if (this.finished) {
+      throw new Error("StreamingRenderer already finished");
+    }
+    await this.renderer.addItem(item);
+  }
+
+  /**
+   * Adds multiple results to the stream
+   *
+   * @param items - Items to add
+   */
+  async addResults(items: T[]): Promise<void> {
+    if (!this.started) {
+      throw new Error("StreamingRenderer not started");
+    }
+    if (this.finished) {
+      throw new Error("StreamingRenderer already finished");
+    }
+    await this.renderer.addItems(items);
+  }
+
+  /**
+   * Finishes streaming (renders any remaining items)
+   */
+  async finish(): Promise<void> {
+    if (!this.started) {
+      throw new Error("StreamingRenderer not started");
+    }
+    if (this.finished) {
+      return;
+    }
+    this.finished = true;
+    await this.renderer.flush();
+  }
+
+  /**
+   * Gets current result count
+   */
+  getResultCount(): number {
+    return this.renderer.getItemCount();
+  }
+
+  /**
+   * Gets all accumulated results
+   */
+  getResults(): T[] {
+    return this.renderer.getItems();
+  }
+}
